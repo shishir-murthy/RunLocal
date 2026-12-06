@@ -365,6 +365,7 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="java-engine.js"></script>
 <script>
 (() => {
 'use strict';
@@ -587,6 +588,124 @@ public class Main {
         int[] nums = {42, 7, 19, 3, 88, 25};
         Arrays.sort(nums);
         System.out.println(Arrays.toString(nums));
+    }
+}
+` },
+    { name:'Classes & interfaces', tag:'oop', code:String.raw`interface Shape {
+    double area();
+    default String describe() { return getClass().getSimpleName() + " area=" + String.format("%.2f", area()); }
+}
+
+abstract class Base implements Shape {
+    protected final String name;
+    Base(String name) { this.name = name; }
+}
+
+class Circle extends Base {
+    private final double r;
+    Circle(double r) { super("circle"); this.r = r; }
+    public double area() { return Math.PI * r * r; }
+}
+
+class Rect extends Base {
+    private final double w, h;
+    Rect(double w, double h) { super("rect"); this.w = w; this.h = h; }
+    public double area() { return w * h; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape[] shapes = { new Circle(1.5), new Rect(2, 3.5) };
+        for (Shape s : shapes) System.out.println(s.describe());
+    }
+}
+` },
+    { name:'Collections', tag:'util', code:String.raw`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> words = new ArrayList<>(List.of("pear", "fig", "banana", "kiwi", "apple"));
+        Collections.sort(words);
+        System.out.println(words);
+
+        Map<Character, Integer> counts = new TreeMap<>();
+        for (String w : words) counts.merge(w.charAt(0), 1, Integer::sum);
+        System.out.println(counts);
+
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 1; i <= 5; i++) stack.push(i * i);
+        System.out.println(stack.pop() + " " + stack);
+    }
+}
+` },
+    { name:'Lambdas & streams', tag:'streams', code:String.raw`import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> nums = IntStream.rangeClosed(1, 10).boxed().collect(Collectors.toList());
+        System.out.println(nums.stream().filter(n -> n % 2 == 0).map(n -> n * n).collect(Collectors.toList()));
+        System.out.println(nums.stream().mapToInt(Integer::intValue).sum());
+        String joined = Stream.of("a", "b", "c").map(String::toUpperCase).collect(Collectors.joining("-"));
+        System.out.println(joined);
+    }
+}
+` },
+    { name:'Records & switch (Java 21)', tag:'modern', code:String.raw`public class Main {
+    sealed interface Shape permits Circle, Square {}
+    record Circle(double r) implements Shape {}
+    record Square(double side) implements Shape {}
+
+    static double area(Shape s) {
+        return switch (s) {
+            case Circle c -> Math.PI * c.r() * c.r();
+            case Square q -> q.side() * q.side();
+        };
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("%.3f%n", area(new Circle(1)));
+        System.out.printf("%.3f%n", area(new Square(2)));
+        var text = """
+            Text blocks work too.
+            """;
+        System.out.print(text);
+    }
+}
+` },
+    { name:'Exceptions', tag:'errors', code:String.raw`public class Main {
+    static int parse(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            System.out.println("Not a number: " + s);
+            return -1;
+        } finally {
+            System.out.println("checked " + s);
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(parse("42"));
+        System.out.println(parse("abc"));
+        int[] a = new int[2];
+        a[5] = 1;   // uncaught: shows a real stack trace
+    }
+}
+` },
+    { name:'Threads', tag:'concurrency', code:String.raw`public class Main {
+    public static void main(String[] args) throws Exception {
+        int[] total = {0};
+        Thread[] ts = new Thread[4];
+        for (int i = 0; i < ts.length; i++) {
+            final int id = i;
+            ts[i] = new Thread(() -> {
+                for (int k = 0; k < 1000; k++) synchronized (total) { total[0]++; }
+            });
+            ts[i].start();
+        }
+        for (Thread t : ts) t.join();
+        System.out.println("total = " + total[0]);
     }
 }
 ` }
@@ -823,7 +942,9 @@ function pendingEngine(name, how){
 const engines = {
   python: pyEngine,
   c: cEngine,
-  java: pendingEngine('Java', 'Planned engine: CheerpJ (a JVM in WebAssembly, with javac). It plugs in at engines.java in this file.')
+  java: window.RunLocalJava
+    ? window.RunLocalJava({ print, setEngine, isActive: () => lang === 'java' })
+    : pendingEngine('Java', 'java-engine.js was not found. Upload it to the same folder as index.html in your GitHub repo.')
 };
 window.runlocalEngines = engines;
 
@@ -857,7 +978,7 @@ async function step(){
   const res = await eng.run(mine.code, mine.inputs, mine.shown, mine.eof, (t, c) => {
     if (sess !== mine) return;
     print(t, c); mine.shown += t.length;
-  });
+  }, mine.files);
   if (sess !== mine || state !== 'running') return;
   if (res.needInput){ setState('waiting'); showInput(); return; }
   finish(res);
@@ -898,7 +1019,9 @@ async function run(){
   if (state === 'running') return;
   if (state === 'waiting'){ removeInput(); sess = null; }
   clearOut();
-  sess = { code:cm.getValue(), inputs:[], shown:0, eof:false, t0:performance.now(), lang };
+  cur().code = cm.getValue();
+  const files = lang === 'java' ? F().list.map(f => ({ name:f.name, code:f.code, active:f.id === F().active })) : null;
+  sess = { code:cm.getValue(), files, inputs:[], shown:0, eof:false, t0:performance.now(), lang };
   await step();
 }
 $('#run').onclick = run;
