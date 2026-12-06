@@ -157,24 +157,28 @@ a{color:inherit}
 .exh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px 4px}
 .exh h3{margin:0}.exbtns{display:flex;gap:4px}
 .iconbtn.sm{width:32px;height:32px;border-radius:9px}
-.rail li.act button.item{background:var(--surface2);font-weight:600;box-shadow:inset 3px 0 var(--accent)}
+.rail li.act button.item{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.rail li.act .x{color:var(--accent-ink)}
+.rail li.sel button.item{background:var(--surface2)}
+.rail li.dir button.item{font-weight:500;gap:6px;justify-content:flex-start}
+.rail li.dir svg{flex:none;transition:transform .15s}.rail li.dir.shut svg{transform:rotate(-90deg)}
 .tabs{display:flex;align-items:center;gap:2px;overflow-x:auto;min-width:0;flex:1}
 .tab{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:9px;font:500 13px var(--mono);color:var(--muted);white-space:nowrap;cursor:pointer;flex:none}
 .tab.on{background:var(--surface2);color:var(--ink)}
 .tab i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .tab .x{border:0;background:transparent;color:var(--muted);padding:0 5px;border-radius:6px;font-size:12px}
 .tab .x:hover{background:var(--line);color:var(--err)}
-.tabadd{width:30px;height:30px;border-radius:9px;border:0;background:transparent;display:grid;place-items:center;color:var(--muted);flex:none}
-.tabadd:hover{background:var(--surface2);color:var(--ink)}.tabadd svg{transform:rotate(12deg)}
+.tabadd{width:30px;height:30px;border-radius:9px;border:0;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);flex:none;margin-left:4px}
+.tabadd:hover{filter:brightness(.96)}.tabadd svg{transform:rotate(12deg)}
 /* equal header controls */
 .iconbtn.big,.btn.primary,.btn.stop{height:44px;box-sizing:border-box}
 .iconbtn.big{width:44px}.iconbtn.big svg{width:22px;height:22px}
 .btn.primary,.btn.stop{padding-top:0;padding-bottom:0;align-items:center}
 /* per-language accent: Python = candy yellow (default), C = candy pink */
-:root[data-lang=c]{--accent:#f8b6d2;--accent-ink:#3b0f25}
-[data-theme=dark][data-lang=c]{--accent:#e8a0c0;--accent-strong:#e8a0c0;--accent-ink:#2b0a19}
-[data-lang=c] .termpane{--accent-strong:#e8a0c0}
-[data-lang=c] .tin{color:#e8a0c0;caret-color:#e8a0c0}
+:root[data-lang=c]{--accent:#fbcfe2;--accent-ink:#3b0f25}
+[data-theme=dark][data-lang=c]{--accent:#f4bcd3;--accent-strong:#f4bcd3;--accent-ink:#2b0a19}
+[data-lang=c] .termpane{--accent-strong:#f4bcd3}
+[data-lang=c] .tin{color:#f4bcd3;caret-color:#f4bcd3}
 </style>
 </head>
 <body>
@@ -188,7 +192,7 @@ a{color:inherit}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>
   </button>
   <button class="btn stop" id="stop" hidden>■ Stop</button>
-  <button class="btn primary" id="run">▶ Run <kbd>Ctrl ⏎</kbd></button>
+  <button class="btn primary" id="run" title="Run (Ctrl/⌘ + Enter)">▶ Run</button>
 </header>
 
 <div class="shell" id="shell">
@@ -196,8 +200,10 @@ a{color:inherit}
     <section>
       <div class="exh"><h3>Explorer</h3>
         <div class="exbtns">
-          <button class="iconbtn sm" id="newFile" title="New file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9 14.5h6"/></svg></button>
-          <button class="iconbtn sm" id="open" title="Open file from this device"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+          <button class="iconbtn sm" id="newFile" title="New file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg></button>
+          <button class="iconbtn sm" id="newFolder" title="New folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/><path d="M12 10v6M9 13h6"/></svg></button>
+          <button class="iconbtn sm" id="open" title="Open files from this device"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></button>
+          <button class="iconbtn sm" id="zipBtn" title="Download project as .zip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></button>
         </div>
       </div>
       <ul id="files"></ul>
@@ -795,15 +801,25 @@ document.addEventListener('keydown', e => {
    Sidebar, tabs, files
    ============================================================ */
 const FILES = LS.get('files', {});
+let selDir = '';
+const dirOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+const baseOf = p => p.slice(p.lastIndexOf('/') + 1);
+const inSel = n => (selDir ? selDir + '/' : '') + n;
 function F(l = lang){
   if (!FILES[l]){
     const sv = LS.get(codeKey(l), null);
     FILES[l] = { active:'f1', n:1, list:[{ id:'f1', name:LANGS[l].file, code: sv != null ? sv : EXAMPLES[l][0].code }] };
   }
-  return FILES[l];
+  const L = FILES[l]; L.folders = L.folders || []; L.open = L.open || {}; return L;
 }
 const cur = () => F().list.find(f => f.id === F().active) || F().list[0];
 const persist = () => LS.set('files', FILES);
+function allDirs(L){
+  const s = new Set(L.folders);
+  for (const f of L.list){ let d = dirOf(f.name); while (d){ s.add(d); d = dirOf(d); } }
+  for (const d of [...s]){ let e = dirOf(d); while (e){ s.add(e); e = dirOf(e); } }
+  return s;
+}
 function addFile(name, code){
   const L = F(); cur().code = cm.getValue(); L.n++;
   const id = 'f' + L.n + Date.now().toString(36);
@@ -812,12 +828,17 @@ function addFile(name, code){
 }
 function newFile(){
   const used = new Set(F().list.map(f => f.name)); let i = 1, nm;
-  do { nm = 'untitled' + i++ + '.' + LANGS[lang].ext; } while (used.has(nm));
+  do { nm = inSel('untitled' + i++ + '.' + LANGS[lang].ext); } while (used.has(nm));
   addFile(nm, '');
+}
+function newFolder(){
+  const n = prompt('Folder name' + (selDir ? ' (inside ' + selDir + ')' : ''), '');
+  const clean = n && n.trim().replace(/^\/+|\/+$/g, ''); if (!clean) return;
+  const L = F(), path = inSel(clean); L.folders.push(path); selDir = path; L.open[path] = true; persist(); renderFiles();
 }
 function switchFile(id){
   const L = F(); if (id === L.active) return;
-  cur().code = cm.getValue(); L.active = id; cm.setValue(cur().code);
+  cur().code = cm.getValue(); L.active = id; cm.setValue(cur().code); selDir = dirOf(cur().name);
   persist(); renderFiles(); cm.focus && cm.focus();
 }
 function closeFile(id){
@@ -826,33 +847,82 @@ function closeFile(id){
   if (L.active === id){ L.active = L.list[Math.max(0, i - 1)].id; cm.setValue(cur().code); }
   persist(); renderFiles();
 }
-function renameFile(id){
-  const f = F().list.find(x => x.id === id), n = prompt('Rename file', f.name);
-  if (n && n.trim()){ f.name = n.trim(); persist(); renderFiles(); }
+function delDir(d){
+  if (!confirm('Delete folder "' + d + '" and all files inside it?')) return;
+  const L = F();
+  L.folders = L.folders.filter(x => x !== d && !x.startsWith(d + '/'));
+  L.list = L.list.filter(f => !f.name.startsWith(d + '/'));
+  if (!L.list.length) L.list.push({ id:'f' + (++L.n), name:LANGS[lang].file, code:'' });
+  if (!L.list.some(f => f.id === L.active)) L.active = L.list[0].id;
+  cm.setValue(cur().code); selDir = ''; persist(); renderFiles();
 }
+function renameFile(id){
+  const f = F().list.find(x => x.id === id), n = prompt('Rename or move file (use / for folders)', f.name);
+  const clean = n && n.trim().replace(/^\/+/, ''); if (clean){ f.name = clean; persist(); renderFiles(); }
+}
+/* ---- minimal .zip writer (stored, no compression; works offline) ---- */
+const crcT = (() => { const t = []; for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = -1; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+function makeZip(entries){
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = v => [v & 255, (v >> 8) & 255], u32 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+  for (const e of entries){
+    const n = enc.encode(e.name), c = crc32(e.data), sz = e.data.length;
+    const lh = new Uint8Array([0x50,0x4b,3,4, ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(sz), ...u32(sz), ...u16(n.length), ...u16(0)]);
+    parts.push(lh, n, e.data);
+    cd.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(sz), ...u32(sz), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+    off += lh.length + n.length + sz;
+  }
+  const cs = cd.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([0x50,0x4b,5,6, 0,0,0,0, ...u16(entries.length), ...u16(entries.length), ...u32(cs), ...u32(off), 0,0]);
+  return new Blob([...parts, ...cd, end], { type:'application/zip' });
+}
+function downloadProject(){
+  const L = F(), enc = new TextEncoder(); cur().code = cm.getValue(); persist();
+  const entries = [...allDirs(L)].sort().map(d => ({ name:d + '/', data:new Uint8Array(0) }))
+    .concat(L.list.map(f => ({ name:f.name, data:enc.encode(f.code) })));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(makeZip(entries)); a.download = 'runlocal-' + lang + '-project.zip'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+/* ---- explorer tree + tabs ---- */
+const CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 function renderFiles(){
   const L = F(), tabs = $('#tabs'), ul = $('#files'); tabs.textContent = ''; ul.textContent = '';
+  const dirs = allDirs(L);
+  const delBtn = fn => { const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Delete'; x.onclick = e => { e.stopPropagation(); fn(); }; return x; };
+  const walk = (dir, depth) => {
+    [...dirs].filter(d => dirOf(d) === dir).sort().forEach(d => {
+      const shut = L.open[d] === false;
+      const li = document.createElement('li'); li.className = 'snip dir' + (shut ? ' shut' : '') + (selDir === d ? ' sel' : '');
+      const b = document.createElement('button'); b.className = 'item'; b.style.paddingLeft = (8 + depth * 14) + 'px';
+      b.innerHTML = CHEV; const nm = document.createElement('span'); nm.textContent = baseOf(d); b.appendChild(nm);
+      b.onclick = () => { selDir = d; L.open[d] = shut; persist(); renderFiles(); };
+      li.append(b, delBtn(() => delDir(d))); ul.appendChild(li);
+      if (!shut) walk(d, depth + 1);
+    });
+    L.list.filter(f => dirOf(f.name) === dir).sort((a, b) => a.name.localeCompare(b.name)).forEach(f => {
+      const li = document.createElement('li'); li.className = 'snip' + (f.id === L.active ? ' act' : '');
+      const b = document.createElement('button'); b.className = 'item'; b.textContent = baseOf(f.name); b.style.paddingLeft = (12 + depth * 14 + 20) + 'px';
+      b.onclick = () => { switchFile(f.id); closeRailOnMobile(); };
+      li.appendChild(b); if (L.list.length > 1) li.appendChild(delBtn(() => closeFile(f.id))); ul.appendChild(li);
+    });
+  };
+  walk('', 0);
   for (const f of L.list){
-    const on = f.id === L.active;
-    const t = document.createElement('div'); t.className = 'tab' + (on ? ' on' : ''); t.title = 'Double-click to rename';
-    const nm = document.createElement('span'); nm.textContent = f.name;
-    t.append(document.createElement('i'), nm);
+    const t = document.createElement('div'); t.className = 'tab' + (f.id === L.active ? ' on' : ''); t.title = f.name + ' (double-click to rename or move)';
+    const nm = document.createElement('span'); nm.textContent = baseOf(f.name); t.append(document.createElement('i'), nm);
     t.onclick = () => switchFile(f.id); t.ondblclick = () => renameFile(f.id);
-    if (L.list.length > 1){
-      const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Close';
-      x.onclick = e => { e.stopPropagation(); closeFile(f.id); }; t.appendChild(x);
-    }
+    if (L.list.length > 1){ const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Close'; x.onclick = e => { e.stopPropagation(); closeFile(f.id); }; t.appendChild(x); }
     tabs.appendChild(t);
-    const li = document.createElement('li'); li.className = 'snip' + (on ? ' act' : '');
-    const b = document.createElement('button'); b.className = 'item'; b.textContent = f.name;
-    b.onclick = () => { switchFile(f.id); closeRailOnMobile(); };
-    li.appendChild(b); ul.appendChild(li);
   }
   const add = document.createElement('button'); add.className = 'tabadd'; add.title = 'New file';
   add.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   add.onclick = newFile; tabs.appendChild(add);
 }
 $('#newFile').onclick = newFile;
+$('#newFolder').onclick = newFolder;
+$('#zipBtn').onclick = downloadProject;
 
 function renderLangs(){
   const box = $('#langs'); box.textContent = '';
@@ -903,7 +973,7 @@ function setLang(id){
   cur().code = cm.getValue(); persist();
   lang = id; LS.set('lang', id);
   cm.setOption('mode', LANGS[id].mode);
-  document.documentElement.dataset.lang = id; cm.setValue(cur().code);
+  document.documentElement.dataset.lang = id; cm.setValue(cur().code); selDir = dirOf(cur().name);
   renderLangs(); renderFiles(); renderExamples(); renderSnips(); showHint(); refreshEngineChip();
   if (engines[id].available) engines[id].start();
 }
@@ -924,7 +994,7 @@ if (cm.getCursor) cm.on('cursorActivity', () => {
 $('#download').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([cm.getValue()], { type:'text/plain' }));
-  a.download = cur().name; a.click();
+  a.download = baseOf(cur().name); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $('#reset').onclick = () => cm.setValue(EXAMPLES[lang][0].code);
@@ -934,7 +1004,7 @@ function loadFile(f){
   const ext = (f.name.split('.').pop() || '').toLowerCase();
   const target = Object.keys(LANGS).find(k => LANGS[k].ext === ext || (k === 'c' && ext === 'h'));
   const r = new FileReader();
-  r.onload = () => { if (target && target !== lang) setLang(target); addFile(f.name, String(r.result)); };
+  r.onload = () => { if (target && target !== lang) setLang(target); addFile(inSel(f.name), String(r.result)); };
   r.readAsText(f);
 }
 $('#fileInput').onchange = e => { [...e.target.files].forEach(loadFile); e.target.value = ''; };
