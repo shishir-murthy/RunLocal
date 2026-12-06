@@ -333,6 +333,77 @@ int main(void) {
         printf("%2d! = %llu\n", i, fact(i));
     return 0;
 }
+` },
+    { name:'math.h tour', tag:'math.h', code:String.raw`#include <stdio.h>
+#include <math.h>
+
+int main(void) {
+    double x = 2.0;
+    printf("sqrt(%.1f)  = %.6f\n", x, sqrt(x));
+    printf("pow(2, 10)  = %.0f\n", pow(2, 10));
+    printf("sin(pi/6)   = %.4f\n", sin(M_PI / 6));
+    printf("log(e)      = %.4f\n", log(M_E));
+    printf("floor/ceil  = %.0f %.0f\n", floor(-2.5), ceil(-2.5));
+    printf("fabs(-3.7)  = %.1f\n", fabs(-3.7));
+    printf("hypot(3, 4) = %.1f\n", hypot(3, 4));
+    return 0;
+}
+` },
+    { name:'Structs & pointers', tag:'structs', code:String.raw`#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char name[20];
+    int age;
+    double gpa;
+} Student;
+
+void birthday(Student *s) { s->age++; }
+
+int main(void) {
+    Student s = {"Ada", 20, 3.9};
+    birthday(&s);
+    printf("%s is %d, GPA %.2f\n", s.name, s.age, s.gpa);
+
+    int a[5] = {5, 3, 9, 1, 7}, *p = a;
+    for (int i = 0; i < 5; i++) printf("%d ", *(p + i));
+    printf("\nsizeof(Student) = %zu\n", sizeof(Student));
+    return 0;
+}
+` },
+    { name:'malloc & qsort', tag:'memory', code:String.raw`#include <stdio.h>
+#include <stdlib.h>
+
+int cmp(const void *a, const void *b) {
+    return *(const int *)a - *(const int *)b;
+}
+
+int main(void) {
+    int n;
+    printf("How many numbers? ");
+    scanf("%d", &n);
+    int *v = malloc(n * sizeof(int));
+    for (int i = 0; i < n; i++) scanf("%d", &v[i]);
+    qsort(v, n, sizeof(int), cmp);
+    for (int i = 0; i < n; i++) printf("%d ", v[i]);
+    printf("\n");
+    free(v);
+    return 0;
+}
+` },
+    { name:'Strings', tag:'string.h', code:String.raw`#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+int main(void) {
+    char s[64] = "Hello";
+    strcat(s, ", World");
+    printf("%s (%zu chars)\n", s, strlen(s));
+    for (int i = 0; s[i]; i++) s[i] = toupper((unsigned char)s[i]);
+    printf("%s\n", s);
+    printf("strcmp = %d\n", strcmp("apple", "banana"));
+    return 0;
+}
 ` }
   ],
   java: [
@@ -548,7 +619,49 @@ const pyEngine = {
   }
 };
 
-// C and Java: engines plug in here. The editor, terminal and runner are already wired.
+// C: built-in interpreter that lives in c-engine.js (same folder as index.html)
+const cEngine = {
+  available:true, label:'C · built-in interpreter', w:null, isReady:false, readyP:null, _done:null, _emit:null,
+  ready(){ return this.isReady; },
+  start(){
+    if (this.w) return this.readyP;
+    setEngine('loading', 'Loading C…');
+    this.isReady = false;
+    this.readyP = new Promise((res, rej) => { this._res = res; this._rej = rej; });
+    this.readyP.catch(() => {});
+    const w = this.w = new Worker('c-engine.js');
+    w.onmessage = ev => {
+      const m = ev.data;
+      if (m.type === 'ready'){ this.isReady = true; if (lang === 'c') setEngine('ready', this.label + ' · ready'); this._res(); }
+      else if (m.type === 'out'){ this._emit && this._emit(m.text, m.cls); }
+      else if (m.type === 'done'){ const f = this._done; this._done = null; f && f({ ok:m.ok, needInput:m.needInput }); }
+    };
+    w.onerror = () => {
+      setEngine('off', 'C engine failed to load');
+      print('Could not load c-engine.js. Upload it to the same folder as index.html in your GitHub repo.\n', 'e');
+      this._rej(new Error('load'));
+    };
+    w.postMessage({ type:'init' });
+    return this.readyP;
+  },
+  async run(code, inputs, skip, eof, emit){
+    this.start();
+    try{ await this.readyP; }catch{ return { ok:false }; }
+    return new Promise(res => {
+      this._done = res; this._emit = emit;
+      this.w.postMessage({ type:'run', code, inputs, skip, eof });
+    });
+  },
+  stop(){
+    if (!this.w) return;
+    this.w.terminate(); this.w = null;
+    const f = this._done; this._done = null; this._emit = null;
+    f && f({ ok:false, stopped:true });
+    this.start();
+  }
+};
+
+// Java: engine plugs in here. The editor, terminal and runner are already wired.
 function pendingEngine(name, how){
   return {
     available:false, label:name, isReady:false,
@@ -563,7 +676,7 @@ function pendingEngine(name, how){
 }
 const engines = {
   python: pyEngine,
-  c: pendingEngine('C', 'Planned engine: Clang compiled to WebAssembly, run with a WASI shim. It plugs in at engines.c in this file.'),
+  c: cEngine,
   java: pendingEngine('Java', 'Planned engine: CheerpJ (a JVM in WebAssembly, with javac). It plugs in at engines.java in this file.')
 };
 window.runlocalEngines = engines;   // so a C/Java engine can be attached without editing the UI
