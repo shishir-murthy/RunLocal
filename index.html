@@ -152,6 +152,29 @@ a{color:inherit}
   .langs button{padding:6px 11px}
   .work{padding:10px}
 }
+
+/* explorer + tabs */
+.exh{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px 4px}
+.exh h3{margin:0}.exbtns{display:flex;gap:4px}
+.iconbtn.sm{width:32px;height:32px;border-radius:9px}
+.rail li.act button.item{background:var(--surface2);font-weight:600;box-shadow:inset 3px 0 var(--accent)}
+.tabs{display:flex;align-items:center;gap:2px;overflow-x:auto;min-width:0;flex:1}
+.tab{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:9px;font:500 13px var(--mono);color:var(--muted);white-space:nowrap;cursor:pointer;flex:none}
+.tab.on{background:var(--surface2);color:var(--ink)}
+.tab i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.tab .x{border:0;background:transparent;color:var(--muted);padding:0 5px;border-radius:6px;font-size:12px}
+.tab .x:hover{background:var(--line);color:var(--err)}
+.tabadd{width:30px;height:30px;border-radius:9px;border:0;background:transparent;display:grid;place-items:center;color:var(--muted);flex:none}
+.tabadd:hover{background:var(--surface2);color:var(--ink)}.tabadd svg{transform:rotate(12deg)}
+/* equal header controls */
+.iconbtn.big,.btn.primary,.btn.stop{height:44px;box-sizing:border-box}
+.iconbtn.big{width:44px}.iconbtn.big svg{width:22px;height:22px}
+.btn.primary,.btn.stop{padding-top:0;padding-bottom:0;align-items:center}
+/* per-language accent: Python = candy yellow (default), C = candy pink */
+:root[data-lang=c]{--accent:#f8b6d2;--accent-ink:#3b0f25}
+[data-theme=dark][data-lang=c]{--accent:#e8a0c0;--accent-strong:#e8a0c0;--accent-ink:#2b0a19}
+[data-lang=c] .termpane{--accent-strong:#e8a0c0}
+[data-lang=c] .tin{color:#e8a0c0;caret-color:#e8a0c0}
 </style>
 </head>
 <body>
@@ -161,10 +184,8 @@ a{color:inherit}
   <a class="brand" href="./"><span class="logo">&gt;_</span><b>Runlocal</b></a>
   <div class="langs" id="langs" role="tablist" aria-label="Language"></div>
   <div class="spacer"></div>
-  <div class="pill" title="Your code never leaves this device"><i></i><span>Runs on this device</span></div>
   <button class="iconbtn big" id="theme" aria-label="Toggle dark and light theme" title="Toggle theme">
-    <svg class="i-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>
   </button>
   <button class="btn stop" id="stop" hidden>■ Stop</button>
   <button class="btn primary" id="run">▶ Run <kbd>Ctrl ⏎</kbd></button>
@@ -172,6 +193,15 @@ a{color:inherit}
 
 <div class="shell" id="shell">
   <aside class="rail" id="rail">
+    <section>
+      <div class="exh"><h3>Explorer</h3>
+        <div class="exbtns">
+          <button class="iconbtn sm" id="newFile" title="New file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9 14.5h6"/></svg></button>
+          <button class="iconbtn sm" id="open" title="Open file from this device"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        </div>
+      </div>
+      <ul id="files"></ul>
+    </section>
     <section>
       <h3>Examples</h3>
       <ul id="examples"></ul>
@@ -193,9 +223,8 @@ a{color:inherit}
   <main class="work" id="work">
     <section class="pane" id="editorPane">
       <div class="pane-head">
-        <div class="filetab"><i></i><span id="fileName">main.py</span></div>
+        <div class="tabs" id="tabs"></div>
         <div class="tools">
-          <button id="open" title="Open a file from your device (read locally)">Open</button>
           <button id="download" title="Download as a file">Download</button>
           <button id="reset" title="Reset to the first example">Reset</button>
         </div>
@@ -227,7 +256,7 @@ a{color:inherit}
   <span class="hide-sm">No uploads · No account</span>
 </footer>
 
-<input type="file" id="fileInput" accept=".py,.c,.h,.java,.txt" hidden>
+<input type="file" id="fileInput" accept=".py,.c,.h,.java,.txt" multiple hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
@@ -765,6 +794,66 @@ document.addEventListener('keydown', e => {
 /* ============================================================
    Sidebar, tabs, files
    ============================================================ */
+const FILES = LS.get('files', {});
+function F(l = lang){
+  if (!FILES[l]){
+    const sv = LS.get(codeKey(l), null);
+    FILES[l] = { active:'f1', n:1, list:[{ id:'f1', name:LANGS[l].file, code: sv != null ? sv : EXAMPLES[l][0].code }] };
+  }
+  return FILES[l];
+}
+const cur = () => F().list.find(f => f.id === F().active) || F().list[0];
+const persist = () => LS.set('files', FILES);
+function addFile(name, code){
+  const L = F(); cur().code = cm.getValue(); L.n++;
+  const id = 'f' + L.n + Date.now().toString(36);
+  L.list.push({ id, name, code }); L.active = id;
+  cm.setValue(code); persist(); renderFiles();
+}
+function newFile(){
+  const used = new Set(F().list.map(f => f.name)); let i = 1, nm;
+  do { nm = 'untitled' + i++ + '.' + LANGS[lang].ext; } while (used.has(nm));
+  addFile(nm, '');
+}
+function switchFile(id){
+  const L = F(); if (id === L.active) return;
+  cur().code = cm.getValue(); L.active = id; cm.setValue(cur().code);
+  persist(); renderFiles(); cm.focus && cm.focus();
+}
+function closeFile(id){
+  const L = F(); if (L.list.length < 2) return;
+  const i = L.list.findIndex(f => f.id === id); L.list.splice(i, 1);
+  if (L.active === id){ L.active = L.list[Math.max(0, i - 1)].id; cm.setValue(cur().code); }
+  persist(); renderFiles();
+}
+function renameFile(id){
+  const f = F().list.find(x => x.id === id), n = prompt('Rename file', f.name);
+  if (n && n.trim()){ f.name = n.trim(); persist(); renderFiles(); }
+}
+function renderFiles(){
+  const L = F(), tabs = $('#tabs'), ul = $('#files'); tabs.textContent = ''; ul.textContent = '';
+  for (const f of L.list){
+    const on = f.id === L.active;
+    const t = document.createElement('div'); t.className = 'tab' + (on ? ' on' : ''); t.title = 'Double-click to rename';
+    const nm = document.createElement('span'); nm.textContent = f.name;
+    t.append(document.createElement('i'), nm);
+    t.onclick = () => switchFile(f.id); t.ondblclick = () => renameFile(f.id);
+    if (L.list.length > 1){
+      const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Close';
+      x.onclick = e => { e.stopPropagation(); closeFile(f.id); }; t.appendChild(x);
+    }
+    tabs.appendChild(t);
+    const li = document.createElement('li'); li.className = 'snip' + (on ? ' act' : '');
+    const b = document.createElement('button'); b.className = 'item'; b.textContent = f.name;
+    b.onclick = () => { switchFile(f.id); closeRailOnMobile(); };
+    li.appendChild(b); ul.appendChild(li);
+  }
+  const add = document.createElement('button'); add.className = 'tabadd'; add.title = 'New file';
+  add.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  add.onclick = newFile; tabs.appendChild(add);
+}
+$('#newFile').onclick = newFile;
+
 function renderLangs(){
   const box = $('#langs'); box.textContent = '';
   for (const [id, L] of Object.entries(LANGS)){
@@ -811,13 +900,11 @@ function renderSnips(){
 function setLang(id){
   if (id === lang) return;
   abortSession();
-  LS.set(codeKey(lang), cm.getValue());
+  cur().code = cm.getValue(); persist();
   lang = id; LS.set('lang', id);
   cm.setOption('mode', LANGS[id].mode);
-  const saved = LS.get(codeKey(id), null);
-  cm.setValue(saved != null ? saved : EXAMPLES[id][0].code);
-  $('#fileName').textContent = LANGS[id].file;
-  renderLangs(); renderExamples(); renderSnips(); showHint(); refreshEngineChip();
+  document.documentElement.dataset.lang = id; cm.setValue(cur().code);
+  renderLangs(); renderFiles(); renderExamples(); renderSnips(); showHint(); refreshEngineChip();
   if (engines[id].available) engines[id].start();
 }
 
@@ -827,7 +914,7 @@ $('#copyOut').onclick = async () => { try{ await navigator.clipboard.writeText(o
 let saveT;
 cm.on('change', () => {
   clearTimeout(saveT);
-  saveT = setTimeout(() => LS.set(codeKey(lang), cm.getValue()), 300);
+  saveT = setTimeout(() => { cur().code = cm.getValue(); persist(); }, 300);
 });
 if (cm.getCursor) cm.on('cursorActivity', () => {
   const c = cm.getCursor(); $('#pos').textContent = 'Ln ' + (c.line + 1) + ', Col ' + (c.ch + 1);
@@ -837,7 +924,7 @@ if (cm.getCursor) cm.on('cursorActivity', () => {
 $('#download').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([cm.getValue()], { type:'text/plain' }));
-  a.download = LANGS[lang].file; a.click();
+  a.download = cur().name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $('#reset').onclick = () => cm.setValue(EXAMPLES[lang][0].code);
@@ -847,14 +934,14 @@ function loadFile(f){
   const ext = (f.name.split('.').pop() || '').toLowerCase();
   const target = Object.keys(LANGS).find(k => LANGS[k].ext === ext || (k === 'c' && ext === 'h'));
   const r = new FileReader();
-  r.onload = () => { if (target && target !== lang) setLang(target); cm.setValue(String(r.result)); };
+  r.onload = () => { if (target && target !== lang) setLang(target); addFile(f.name, String(r.result)); };
   r.readAsText(f);
 }
-$('#fileInput').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('#fileInput').onchange = e => { [...e.target.files].forEach(loadFile); e.target.value = ''; };
 const pane = $('#editorPane');
 ['dragenter', 'dragover'].forEach(ev => pane.addEventListener(ev, e => { e.preventDefault(); pane.classList.add('dropping'); }));
 ['dragleave', 'drop'].forEach(ev => pane.addEventListener(ev, e => { e.preventDefault(); pane.classList.remove('dropping'); }));
-pane.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+pane.addEventListener('drop', e => [...e.dataTransfer.files].forEach(loadFile));
 
 /* ---------- snippets ---------- */
 $('#saveForm').onsubmit = e => {
@@ -895,10 +982,8 @@ addEventListener('resize', () => cm.refresh && cm.refresh());
 
 /* ---------- boot ---------- */
 (function boot(){
-  const saved = LS.get(codeKey(lang), null);
-  cm.setValue(saved != null ? saved : EXAMPLES[lang][0].code);
-  $('#fileName').textContent = LANGS[lang].file;
-  renderLangs(); renderExamples(); renderSnips(); showHint(); refreshEngineChip();
+  document.documentElement.dataset.lang = lang; cm.setValue(cur().code);
+  renderLangs(); renderFiles(); renderExamples(); renderSnips(); showHint(); refreshEngineChip();
   if (engines[lang].available) engines[lang].start();
   setTimeout(() => cm.refresh && cm.refresh(), 50);
 })();
