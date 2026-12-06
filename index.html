@@ -164,7 +164,6 @@ a{color:inherit}
 .exh h3{margin:0}.exbtns{display:flex;gap:4px}
 .iconbtn.sm{width:32px;height:32px;border-radius:9px}
 .rail li.act button.item{background:var(--accent);color:var(--accent-ink);font-weight:600}
-.rail li.act .x{color:var(--accent-ink)}
 .rail li.sel button.item{background:var(--surface2)}
 .rail li.dir button.item{font-weight:500;gap:6px;justify-content:flex-start}
 .rail li.dir svg{flex:none;transition:transform .15s}.rail li.dir.shut svg{transform:rotate(-90deg)}
@@ -184,17 +183,25 @@ a{color:inherit}
 :root[data-lang=c]{--accent:#fbcfe2;--accent-ink:#3b0f25}
 [data-theme=dark][data-lang=c]{--accent:#f4bcd3;--accent-strong:#f4bcd3;--accent-ink:#2b0a19}
 :root[data-lang=c]{--term-accent:#f4bcd3}
+/* Java = pastel yellow */
+:root[data-lang=java]{--accent:#f7e39b;--accent-ink:#2a2208;--term-accent:#ecd985}
+[data-theme=dark][data-lang=java]{--accent:#e6d283;--accent-strong:#e6d283;--accent-ink:#201a05}
 
-/* explorer toolbar: icon + label so each action is obvious */
+/* explorer toolbar: compact icon buttons beside the heading */
 .exh{margin-bottom:8px}
-.extools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
-.exbtn{display:flex;align-items:center;gap:6px;min-width:0;padding:9px 7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font-size:12px;font-weight:600;line-height:1.1;text-align:left;transition:background .15s,transform .1s,border-color .15s}
-.exbtn svg{flex:none;width:18px;height:18px}
+.exbtns .iconbtn{color:var(--ink);transition:background .15s,transform .1s,border-color .15s}
+.exbtns .iconbtn svg{width:18px;height:18px}
+.exbtns .iconbtn:hover{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.exbtns .iconbtn:active{transform:scale(.95)}
+.exbtns .iconbtn:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
 .tab i,.filetab i{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
-.exbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.exbtn:hover{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
-.exbtn:active{transform:scale(.97)}
-.exbtn:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+
+/* explorer tree guides: dotted lines, VS Code style */
+:root{--tg:color-mix(in srgb,var(--muted) 75%,transparent)}
+.rail li{position:relative}
+.tg,.th{position:absolute;pointer-events:none;z-index:1}
+.tg{top:-1px;bottom:-1px;width:1px;background:repeating-linear-gradient(to bottom,var(--tg) 0 2px,transparent 2px 4px)}
+.th{top:50%;height:1px;background:repeating-linear-gradient(to right,var(--tg) 0 2px,transparent 2px 4px)}
 
 /* scrollbars: slim, themed, no arrow buttons (fixes the chunky Windows bar) */
 :root{--sb:rgba(42,39,34,.3)}
@@ -256,7 +263,7 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
 }
 @media (pointer:coarse){
   .rail li button.item{min-height:44px}
-  .exbtn{min-height:46px}
+  .exbtns .iconbtn{width:40px;height:40px}
   .tab{padding-top:8px;padding-bottom:8px}
   .tools button{min-height:36px}
   #saveForm input{font-size:16px}
@@ -281,12 +288,13 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
 <div class="shell" id="shell">
   <aside class="rail" id="rail">
     <section>
-      <div class="exh"><h3>Explorer</h3></div>
-      <div class="extools" role="toolbar" aria-label="File actions">
-        <button class="exbtn" id="newFile" title="New file" aria-label="New file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg><span>New file</span></button>
-        <button class="exbtn" id="newFolder" title="New folder" aria-label="New folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/><path d="M12 10v6M9 13h6"/></svg><span>New folder</span></button>
-        <button class="exbtn" id="open" title="Open files from this device" aria-label="Open files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span>Open</span></button>
-        <button class="exbtn" id="zipBtn" title="Download project as .zip" aria-label="Download project as .zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="5" rx="1.2"/><path d="M4.5 8v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8"/><path d="M12 11.5v6m0 0-2.4-2.4m2.4 2.4 2.4-2.4"/></svg><span>Export .zip</span></button>
+      <div class="exh"><h3>Explorer</h3>
+      <div class="exbtns" role="toolbar" aria-label="File actions">
+        <button class="iconbtn sm" id="newFile" title="New file" aria-label="New file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg></button>
+        <button class="iconbtn sm" id="newFolder" title="New folder" aria-label="New folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/><path d="M12 10v6M9 13h6"/></svg></button>
+        <button class="iconbtn sm" id="open" title="Open files from this device" aria-label="Open files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></button>
+        <button class="iconbtn sm" id="zipBtn" title="Download project as .zip" aria-label="Download project as .zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="5" rx="1.2"/><path d="M4.5 8v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8"/><path d="M12 11.5v6m0 0-2.4-2.4m2.4 2.4 2.4-2.4"/></svg></button>
+      </div>
       </div>
       <ul id="files"></ul>
     </section>
@@ -992,6 +1000,11 @@ function renderFiles(){
   const L = F(), tabs = $('#tabs'), ul = $('#files'); tabs.textContent = ''; ul.textContent = '';
   const dirs = allDirs(L);
   const delBtn = fn => { const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Delete'; x.onclick = e => { e.stopPropagation(); fn(); }; return x; };
+  // dotted tree guides: one vertical line per ancestor level plus a short stub into the row
+  const guides = (li, depth, stub) => {
+    for (let k = 0; k < depth; k++){ const g = document.createElement('i'); g.className = 'tg'; g.style.left = (15 + k * 14) + 'px'; g.setAttribute('aria-hidden', 'true'); li.appendChild(g); }
+    if (depth > 0){ const h = document.createElement('i'); h.className = 'th'; h.style.left = (15 + (depth - 1) * 14) + 'px'; h.style.width = stub + 'px'; h.setAttribute('aria-hidden', 'true'); li.appendChild(h); }
+  };
   const walk = (dir, depth) => {
     [...dirs].filter(d => dirOf(d) === dir).sort().forEach(d => {
       const shut = L.open[d] === false;
@@ -999,14 +1012,14 @@ function renderFiles(){
       const b = document.createElement('button'); b.className = 'item'; b.style.paddingLeft = (8 + depth * 14) + 'px';
       b.innerHTML = CHEV; const nm = document.createElement('span'); nm.textContent = baseOf(d); b.appendChild(nm);
       b.onclick = () => { selDir = d; L.open[d] = shut; persist(); renderFiles(); };
-      li.append(b, delBtn(() => delDir(d))); ul.appendChild(li);
+      li.append(b, delBtn(() => delDir(d))); guides(li, depth, 5); ul.appendChild(li);
       if (!shut) walk(d, depth + 1);
     });
     L.list.filter(f => dirOf(f.name) === dir).sort((a, b) => a.name.localeCompare(b.name)).forEach(f => {
       const li = document.createElement('li'); li.className = 'snip' + (f.id === L.active ? ' act' : '');
       const b = document.createElement('button'); b.className = 'item'; b.textContent = baseOf(f.name); b.style.paddingLeft = (12 + depth * 14 + 20) + 'px';
       b.onclick = () => { switchFile(f.id); closeRailOnMobile(); };
-      li.appendChild(b); if (L.list.length > 1) li.appendChild(delBtn(() => closeFile(f.id))); ul.appendChild(li);
+      li.appendChild(b); if (L.list.length > 1) li.appendChild(delBtn(() => closeFile(f.id))); guides(li, depth, 24); ul.appendChild(li);
     });
   };
   walk('', 0);
