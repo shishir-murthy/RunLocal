@@ -188,7 +188,9 @@ a{color:inherit}
 [data-theme=dark][data-lang=java]{--accent:#e6d283;--accent-strong:#e6d283;--accent-ink:#201a05}
 
 /* explorer toolbar: compact icon buttons beside the heading */
-.exh{margin-bottom:8px}
+.exh{margin-bottom:12px;gap:12px}
+.exh h3{flex:none;white-space:nowrap}
+.exbtns{flex:none}
 .exbtns .iconbtn{color:var(--ink);transition:background .15s,transform .1s,border-color .15s}
 .exbtns .iconbtn svg{width:18px;height:18px}
 .exbtns .iconbtn:hover{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
@@ -263,7 +265,7 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
 }
 @media (pointer:coarse){
   .rail li button.item{min-height:44px}
-  .exbtns .iconbtn{width:40px;height:40px}
+  .exbtns .iconbtn{width:36px;height:36px}
   .tab{padding-top:8px;padding-bottom:8px}
   .tools button{min-height:36px}
   #saveForm input{font-size:16px}
