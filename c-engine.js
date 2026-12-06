@@ -9,17 +9,17 @@ const PTR=b=>T('p',8,{b}),ARR=(b,n)=>T('a',b.s*(n||0),{b,n}),FNT=(r,ps,va)=>T('F
 const alOf=t=>t.k=='a'?alOf(t.b):t.k=='S'?t.al:Math.min(t.s,8)||1,up=(n,a)=>Math.ceil(n/a)*a;
 class CErr extends Error{} class Exit{constructor(c){this.c=c}} class Need{}
 const enc=new TextEncoder(),dcd=new TextDecoder();
-let gp,sp,fp,hp,rv,FUNCS,FLIST,G,TD,TAGS,CONST,GI,MAC,scopes,curFn,TK,ti,tk,isStatic;
+let vaBase,gl,gp,sp,fp,hp,rv,FUNCS,FLIST,G,TD,TAGS,CONST,GI,MAC,scopes,curFn,TK,ti,tk,isStatic;
 const FREE=new Map();
 
 /* ---------- memory ---------- */
 function chk(a,n){if(!(a>=16&&a+n<=MEM))throw new CErr(a<16?'Segmentation fault (null pointer dereference)':'Segmentation fault (invalid memory access)')}
-function ld(t,a){chk(a,t.s);
+function ld(t,a){if(t.bf){const u=ld(t.ut,a),m=2**t.bw;let x=Math.floor(u/2**t.bo)%m;if(!t.u&&x>=m/2)x-=m;return x}chk(a,t.s);
   if(t.k=='f')return t.s==4?DV.getFloat32(a,true):DV.getFloat64(a,true);
   if(t.k=='p')return DV.getUint32(a,true);
   switch(t.s){case 1:return t.u?U8[a]:DV.getInt8(a);case 2:return t.u?DV.getUint16(a,true):DV.getInt16(a,true);case 4:return t.u?DV.getUint32(a,true):DV.getInt32(a,true);
   default:return(t.u?DV.getUint32(a+4,true):DV.getInt32(a+4,true))*4294967296+DV.getUint32(a,true)}}
-function st(t,a,v){chk(a,t.s);
+function st(t,a,v){if(t.bf){const u=ld(t.ut,a),m=2**t.bw,o=Math.floor(u/2**t.bo)%m;st(t.ut,a,u+((((v%m)+m)%m)-o)*2**t.bo);return}chk(a,t.s);
   if(t.k=='f'){t.s==4?DV.setFloat32(a,v,true):DV.setFloat64(a,v,true);return}
   if(t.k=='p'){DV.setUint32(a,v>>>0,true);DV.setUint32(a+4,0,true);return}
   switch(t.s){case 1:U8[a]=v;break;case 2:DV.setUint16(a,v&65535,true);break;case 4:DV.setUint32(a,v>>>0,true);break;
@@ -120,12 +120,23 @@ def(PTR(CHR),{strcpy:(d,s)=>{let i=0;do{U8[d+i]=U8[s+i]}while(U8[s+i++]);return 
   strchr:(s,c)=>{for(;;s++){if(U8[s]==(c&255))return s;if(!U8[s])return 0}},strrchr:(s,c)=>{let r=0;for(;;s++){if(U8[s]==(c&255))r=s;if(!U8[s])return r}},
   strstr:(h,n)=>{const i=cstr(h).indexOf(cstr(n));return i<0?0:h+enc.encode(cstr(h).slice(0,i)).length},strdup:s=>{const n=B.strlen(s),p=malloc(n+1);U8.copyWithin(p,s,s+n+1);return p},
   fgets:(b,n)=>{let i=0,c;while(i<n-1){c=SI.pk();if(c<0)break;SI.nx();U8[b+i++]=c;if(c==10)break}if(!i)return 0;U8[b+i]=0;return b},fopen:()=>0});
+const FS=new Map(),FH=[];
+const fsrc=h=>h<300?SI:{pk:()=>{const f=FH[h-300];return f&&f.p<f.d.length?f.d[f.p]:-1},nx:()=>{const f=FH[h-300],c=f&&f.p<f.d.length?f.d[f.p++]:-1;if(c<0&&f)f.e=1;return c}};
+const fput=(h,b)=>{if(h<300){out(dcd.decode(Uint8Array.from(b)),h==258?'e':'');return}const f=FH[h-300];if(!f||!f.w)return;for(const x of b){if(f.a)f.p=f.d.length;f.d[f.p++]=x}};
+def(INT,{fprintf:(h,f,...a)=>{const s=fmt(cstr(f),a);fput(h,enc.encode(s));return s.length},fputs:(s,h)=>{fput(h,enc.encode(cstr(s)));return 1},
+  fputc:(c,h)=>{fput(h,[c&255]);return c},putc:(c,h)=>{fput(h,[c&255]);return c},fgetc:h=>fsrc(h).nx(),getc:h=>fsrc(h).nx(),fscanf:(h,f,...a)=>scan(fsrc(h),cstr(f),a),
+  fwrite:(p,z,n,h)=>{fput(h,U8.slice(p,p+z*n));return n},fread:(p,z,n,h)=>{const s=fsrc(h);let i=0;for(;i<z*n;i++){const c=s.nx();if(c<0)break;U8[p+i]=c}return z?Math.floor(i/z):0},
+  fclose:()=>0,feof:h=>{const f=FH[h-300];return f&&f.e?1:0},ferror:()=>0,ftell:h=>{const f=FH[h-300];return f?f.p:-1},rewind:h=>{const f=FH[h-300];if(f){f.p=0;f.e=0}return 0},
+  fseek:(h,o,w)=>{const f=FH[h-300];if(!f)return -1;f.p=Math.max(0,Math.min(f.d.length,w==0?o:w==1?f.p+o:f.d.length+o));f.e=0;return 0},
+  remove:n=>FS.delete(cstr(n))?0:-1,perror:s=>{out(cstr(s)+': No such file or directory\n','e');return 0}});
+def(PTR(CHR),{fopen:(n,m)=>{n=cstr(n);m=cstr(m);let d=FS.get(n);const r=m[0]=='r',w=m[0]=='w',a=m[0]=='a';if(r&&!d)return 0;if(!d||w){d=[];FS.set(n,d)}FH.push({d,p:a?d.length:0,w:!r||m.includes('+'),a,e:0});return 299+FH.length},
+  fgets:(b,n,h)=>{const s=fsrc(h);let i=0,c=0;while(i<n-1){c=s.pk();if(c<0)break;s.nx();U8[b+i++]=c;if(c==10)break}if(c<0&&h>=300&&FH[h-300])FH[h-300].e=1;if(!i)return 0;U8[b+i]=0;return b}});
 const K0={NULL:[PTR(VOID),0],true:[INT,1],false:[INT,0],EOF:[INT,-1],RAND_MAX:[INT,32767],EXIT_SUCCESS:[INT,0],EXIT_FAILURE:[INT,1],INT_MAX:[INT,2147483647],INT_MIN:[INT,-2147483648],UINT_MAX:[UINT,4294967295],
   LONG_MAX:[LNG,9223372036854775807],LONG_MIN:[LNG,-9223372036854775808],LLONG_MAX:[LNG,9223372036854775807],LLONG_MIN:[LNG,-9223372036854775808],CHAR_BIT:[INT,8],SHRT_MAX:[INT,32767],SHRT_MIN:[INT,-32768],CHAR_MAX:[INT,127],CHAR_MIN:[INT,-128],UCHAR_MAX:[INT,255],
   M_PI:[DBL,Math.PI],M_E:[DBL,Math.E],M_SQRT2:[DBL,Math.SQRT2],M_LN2:[DBL,Math.LN2],M_LN10:[DBL,Math.LN10],M_PI_2:[DBL,Math.PI/2],M_PI_4:[DBL,Math.PI/4],M_LOG2E:[DBL,Math.LOG2E],M_LOG10E:[DBL,Math.LOG10E],
   INFINITY:[DBL,Infinity],HUGE_VAL:[DBL,Infinity],NAN:[DBL,NaN],DBL_MAX:[DBL,Number.MAX_VALUE],DBL_MIN:[DBL,2.2250738585072014e-308],DBL_EPSILON:[DBL,2.220446049250313e-16],FLT_MAX:[DBL,3.4028234663852886e38],FLT_EPSILON:[DBL,1.1920929e-7],
   CLOCKS_PER_SEC:[LNG,1e6],stdin:[INT,256],stdout:[INT,257],stderr:[INT,258]};
-const TD0={size_t:ULNG,ssize_t:LNG,ptrdiff_t:LNG,bool:BOOL,FILE:INT,time_t:LNG,clock_t:LNG,int8_t:CHR,uint8_t:UCHR,int16_t:SHT,uint16_t:USHT,int32_t:INT,uint32_t:UINT,int64_t:LNG,uint64_t:ULNG,intptr_t:LNG,uintptr_t:ULNG};
+const TD0={size_t:ULNG,va_list:ULNG,ssize_t:LNG,ptrdiff_t:LNG,bool:BOOL,FILE:INT,time_t:LNG,clock_t:LNG,int8_t:CHR,uint8_t:UCHR,int16_t:SHT,uint16_t:USHT,int32_t:INT,uint32_t:UINT,int64_t:LNG,uint64_t:ULNG,intptr_t:LNG,uintptr_t:ULNG};
 
 /* ---------- lexer + preprocessor ---------- */
 const RX=/(\s+)|(\/\/[^\n]*)|(0[xX][0-9a-fA-F]+[uUlL]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFuUlL]*)|([A-Za-z_]\w*)|("(?:\\.|[^"\\\n])*")|('(?:\\.|[^'\\\n])+')|(<<=|>>=|\.\.\.|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*\/%&|^]=|[-+*\/%&|^~!<>=?:;,.(){}\[\]#])/y;
@@ -175,9 +186,15 @@ const lookup=n=>{for(let i=scopes.length-1;i>=0;i--){const v=scopes[i].get(n);if
 /* ---------- types ---------- */
 function structT(un){let tag=null;if(tk.t=='id'&&!is('{')){tag=tk.v;nx()}
   let s=tag&&TAGS.get(tag);if(!s){s=T('S',0,{fl:[],fm:new Map(),al:1,un});if(tag)TAGS.set(tag,s)}
-  if(is('{')){nx();let size=0,al=1;
+  if(is('{')){nx();let size=0,al=1,bu=null;
     while(!is('}')){const bt=baseType();if(!bt)err('expected member declaration');
-      for(;;){const d=declarator(bt),a=alOf(d.t),o=un?0:up(size,a),f={n:d.name,t:d.t,o};s.fl.push(f);s.fm.set(d.name,f);size=un?Math.max(size,d.t.s):o+d.t.s;al=Math.max(al,a);if(is(',')){nx();continue}break}
+      for(;;){const d=declarator(bt);let w=0;if(is(':')){nx();w=cond().f()}
+        const a=alOf(d.t);let f;
+        if(w){const z=d.t.s;if(un||!bu||bu.z!=z||bu.p+w>8*z){const o=un?0:up(size,a);bu={z,o,p:0};size=un?Math.max(size,z):o+z;al=Math.max(al,a)}
+          f={n:d.name,t:T('i',z,{u:d.t.u,bf:1,bo:bu.p,bw:w,ut:z==4?UINT:z==1?UCHR:z==2?USHT:ULNG}),o:bu.o};bu.p+=w}
+        else{bu=null;const o=un?0:up(size,a);f={n:d.name,t:d.t,o};size=un?Math.max(size,d.t.s):o+d.t.s;al=Math.max(al,a)}
+        if(f.n){s.fl.push(f);s.fm.set(f.n,f)}
+        if(is(',')){nx();continue}break}
       expect(';')}
     nx();s.s=up(size,al);s.al=al}
   return s}
@@ -231,6 +248,7 @@ function bin(op,l,r){l=dec(l);r=dec(r);const lp=l.t.k=='p',rp=r.t.k=='p',a=l.f,b
   else if(op=='*'&&!isF&&t.s==4)g=Math.imul;
   else if(op=='<<')g=t.s==8?(p,q)=>p*2**q:(p,q)=>p<<q;
   else if(op=='>>')g=t.s==8?(p,q)=>Math.floor(p/2**q):t.u?(p,q)=>p>>>q:(p,q)=>p>>q;
+  else if(!isF&&t.s==8&&'&|^'.includes(op))g=(p,q)=>{const a=BigInt(Math.trunc(p)),b=BigInt(Math.trunc(q)),r=op=='&'?a&b:op=='|'?a|b:a^b;return Number(t.u?BigInt.asUintN(64,r):BigInt.asIntN(64,r))};
   else g=OPS[op];
   return{t,f:w?()=>w(g(x(),y())):()=>g(x(),y())}}
 function assign(l,r){if(!l.a)err('lvalue required as left operand of assignment');const t=l.t;
@@ -250,14 +268,20 @@ function mkCall(fe,args){
   return{t,f,a:t.k=='S'?f:undefined}}
 function callFn(fn,args){
   if(!fn.body)throw new CErr("undefined reference to '"+fn.name+"'");
-  const sfp=fp;fp=sp;sp+=fn.fs;if(sp>HEAP)throw new CErr('Stack overflow (infinite recursion?)');U8.fill(0,fp,sp);
+  const sfp=fp,svb=vaBase;fp=sp;sp+=fn.fs;const vb=sp,nv=fn.va?Math.max(args.length-fn.ps.length,0):0;sp+=nv*8;if(sp>HEAP)throw new CErr('Stack overflow (infinite recursion?)');U8.fill(0,fp,sp);vaBase=vb;for(let i=0;i<nv;i++)DV.setFloat64(vb+i*8,args[fn.ps.length+i],true);
   for(let i=0;i<fn.ps.length;i++){const p=fn.ps[i];if(args[i]===undefined)continue;if(p.t.k=='S')U8.copyWithin(fp+p.off,args[i],args[i]+p.t.s);else st(p.t,fp+p.off,args[i])}
-  rv=0;fn.body();const r=rv;sp=fp;fp=sfp;return r}
+  rv=0;fn.body();const r=rv;sp=fp;fp=sfp;vaBase=svb;return r}
 function primary(){const t=tk;
   if(t.t=='n'){nx();return{t:t.ty,f:()=>t.v}}
   if(t.t=='c'){nx();return{t:INT,f:()=>t.v}}
   if(t.t=='s'){let s='';while(tk.t=='s'){s+=tk.v;nx()}const a=putstr(s);return{t:PTR(CHR),f:()=>a}}
   if(is('(')){nx();const e=expr();expect(')');return e}
+  if(t.t=='id'&&/^va_(start|arg|end|copy)$/.test(t.v)){nx();expect('(');const ap=assignE();let ty=VOID,b=null;
+    if(is(',')){nx();if(t.v=='va_arg')ty=declarator(baseType()).t;else b=assignE()}expect(')');
+    if(t.v=='va_arg')return{t:ty,f:()=>{const p=ld(ULNG,ap.a());st(ULNG,ap.a(),p+8);return cvv(DBL,ty,DV.getFloat64(p,true))}};
+    if(t.v=='va_start')return{t:VOID,f:()=>{st(ULNG,ap.a(),vaBase)}};
+    if(t.v=='va_copy')return{t:VOID,f:()=>{st(ULNG,ap.a(),ld(ULNG,b.a()))}};
+    return{t:VOID,f:()=>0}}
   if(t.t=='id'){nx();const v=lookup(t.v);
     if(v){const a=v.off!=null?()=>fp+v.off:()=>v.addr;return lv(v.t,a)}
     const c=CONST.get(t.v);if(c)return{t:c[0],f:()=>c[1]};
@@ -312,7 +336,7 @@ const fixSize=(t,tr)=>t.k=='a'&&t.n==null?ARR(t.b,tr&&tr.list?tr.list.length:tr&
 
 /* ---------- statements ---------- */
 function block(){expect('{');scopes.push(new Map());const L=[];while(!is('}')){if(tk.t=='e')err("expected '}'");L.push(stmt())}nx();scopes.pop();const n=L.length;
-  return()=>{for(let i=0;i<n;i++){const r=L[i]();if(r)return r}}}
+  const LB={};L.forEach((s,i)=>{if(s.lbl)LB[s.lbl]=i});return()=>{for(let i=0;i<n;i++){const r=L[i]();if(r==4&&gl in LB){i=LB[gl]-1;continue}if(r)return r}}}
 function decl(){isStatic=0;const bt=baseType(),stc=isStatic;if(is(';')){nx();return()=>{}}const L=[];
   for(;;){const d=declarator(bt);if(!d.name)err('expected identifier');let t=d.t,tr=null;if(is('=')){nx();tr=parseInit()}
     if(t.k!='F'){t=fixSize(t,tr);
@@ -323,15 +347,17 @@ function decl(){isStatic=0;const bt=baseType(),stc=isStatic;if(is(';')){nx();ret
 function stmt(){
   if(is('{'))return block();
   if(is(';')){nx();return()=>{}}
+  if(tk.t=='id'&&peek(1).t=='p'&&peek(1).v==':'&&tk.v!='default'&&tk.v!='case'){const nm=tk.v;nx();nx();const s=stmt(),w=()=>s();w.lbl=nm;return w}
   if(tk.t=='id')switch(tk.v){
     case'if':{nx();expect('(');const c=dec(expr()).f;expect(')');const a=stmt();let b=null;if(is('else')){nx();b=stmt()}return()=>c()?a():b?b():undefined}
-    case'while':{nx();expect('(');const c=dec(expr()).f;expect(')');const b=stmt();return()=>{while(c()){const r=b();if(r==1)break;if(r==3)return 3}}}
-    case'do':{nx();const b=stmt();expect('while');expect('(');const c=dec(expr()).f;expect(')');expect(';');return()=>{do{const r=b();if(r==1)break;if(r==3)return 3}while(c())}}
+    case'while':{nx();expect('(');const c=dec(expr()).f;expect(')');const b=stmt();return()=>{while(c()){const r=b();if(r==1)break;if(r>2)return r}}}
+    case'do':{nx();const b=stmt();expect('while');expect('(');const c=dec(expr()).f;expect(')');expect(';');return()=>{do{const r=b();if(r==1)break;if(r>2)return r}while(c())}}
     case'for':{nx();expect('(');scopes.push(new Map());let init=null;
       if(is(';'))nx();else if(isType(tk))init=decl();else{const e=expr();expect(';');init=()=>{e.f()}}
       const c=is(';')?null:dec(expr()).f;expect(';');const s=is(')')?null:expr().f;expect(')');const b=stmt();scopes.pop();
-      return()=>{if(init)init();while(!c||c()){const r=b();if(r==1)break;if(r==3)return 3;if(s)s()}}}
+      return()=>{if(init)init();while(!c||c()){const r=b();if(r==1)break;if(r>2)return r;if(s)s()}}}
     case'return':{nx();let e=null;if(!is(';'))e=dec(expr());expect(';');const fn=curFn;return()=>{if(e)rv=fn.r&&fn.r.k=='S'?e.f():cvv(e.t,fn.r||INT,e.f());return 3}}
+    case'goto':{nx();const nm=tk.v;nx();expect(';');return()=>{gl=nm;return 4}}
     case'break':nx();expect(';');return()=>1;
     case'continue':nx();expect(';');return()=>2;
     case'switch':{nx();expect('(');const c=dec(expr()).f;expect(')');expect('{');scopes.push(new Map());const items=[],cases=[];
@@ -341,7 +367,7 @@ function stmt(){
   }
   if(isType(tk))return decl();
   const e=expr();expect(';');return()=>{e.f()}}
-function funcDef(d){const fn=getFn(d.name);fn.r=d.t.r;fn.fs=0;scopes=[new Map()];curFn=fn;
+function funcDef(d){const fn=getFn(d.name);fn.r=d.t.r;fn.va=d.t.va;fn.fs=0;scopes=[new Map()];curFn=fn;
   fn.ps=d.t.ps.map(p=>({name:p.name,t:p.t,off:lalloc(p.t)}));fn.ps.forEach(p=>{if(p.name)scopes[0].set(p.name,{t:p.t,off:p.off})});
   fn.body=block();scopes=[new Map()]}
 function topDecl(){isStatic=0;
@@ -355,7 +381,7 @@ function topDecl(){isStatic=0;
 /* ---------- driver ---------- */
 function runProg(m){
   lines=m.inputs.slice();eof=!!m.eof;cur='';pos=0;skip=m.skip||0;emitted=0;ob='';obc='';
-  U8.fill(0);gp=16;sp=STK;fp=STK;hp=HEAP;rv=0;FREE.clear();B.seed=1;
+  U8.fill(0);gp=16;sp=STK;fp=STK;hp=HEAP;rv=0;FREE.clear();B.seed=1;FS.clear();FH.length=0;vaBase=0;
   FUNCS=new Map();FLIST=[];G=new Map();TD=new Map(Object.entries(TD0));TAGS=new Map();CONST=new Map(Object.entries(K0));GI=[];MAC=new Map();scopes=[new Map()];
   let need=false,ok=true,code=0;
   try{
