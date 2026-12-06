@@ -27,6 +27,7 @@ function st(t,a,v){if(t.bf){const u=ld(t.ut,a),m=2**t.bw,o=Math.floor(u/2**t.bo)
 function galloc(n,al=8){gp=up(gp,al);const a=gp;gp+=n;if(gp>STK)throw new CErr('out of static memory');return a}
 function malloc(n){n=Math.max(8,up(n,8));const l=FREE.get(n);if(l&&l.length){const p=l.pop();U8.fill(0,p,p+n);return p}
   if(hp+n+8>MEM)return 0;const p=hp+8;DV.setUint32(p-8,n,true);hp=p+n;return p}
+function freeMem(p){if(p){const n=DV.getUint32(p-8,true);(FREE.get(n)||FREE.set(n,[]).get(n)).push(p)}return 0}
 function cstr(a){chk(a,1);let e=a;while(U8[e])e++;return dcd.decode(U8.subarray(a,e))}
 function putstr(s){const b=enc.encode(s),a=galloc(b.length+1,1);U8.set(b,a);return a}
 function wr(d,s){const b=enc.encode(s);U8.set(b,d);U8[d+b.length]=0;return b.length}
@@ -99,47 +100,47 @@ Object.assign(MD,{fabs:Math.abs,fabsf:Math.abs,pow:Math.pow,powf:Math.pow,atan2:
   atof:a=>parseFloat(cstr(a))||0,strtod:(s,e)=>{const t=cstr(s),m=/^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(t);if(e)st(PTR(VOID),e,s+(m?m[0].length:0));return m?parseFloat(m[0]):0}});
 def(DBL,MD);
 const iscls=(re)=>c=>re.test(String.fromCharCode(c))&&c>=0&&c<128?1:0;
+const FS=new Map(),FH=[];
+const fsrc=h=>h<300?SI:{pk:()=>{const f=FH[h-300];return f&&f.p<f.d.length?f.d[f.p]:-1},nx:()=>{const f=FH[h-300],c=f&&f.p<f.d.length?f.d[f.p++]:-1;if(c<0&&f)f.e=1;return c}};
+const fput=(h,b)=>{if(h<300){out(dcd.decode(Uint8Array.from(b)),h==258?'e':'');return}const f=FH[h-300];if(!f||!f.w)return;for(const x of b){if(f.a)f.p=f.d.length;f.d[f.p++]=x}};
 def(INT,{abs:Math.abs,isalpha:iscls(/[a-zA-Z]/),isdigit:iscls(/[0-9]/),isalnum:iscls(/[a-zA-Z0-9]/),isspace:iscls(/\s/),isupper:iscls(/[A-Z]/),islower:iscls(/[a-z]/),ispunct:iscls(/[!-\/:-@\[-`{-~]/),isxdigit:iscls(/[0-9a-fA-F]/),isprint:iscls(/[ -~]/),
   toupper:c=>c>=97&&c<=122?c-32:c,tolower:c=>c>=65&&c<=90?c+32:c,
   printf:(f,...a)=>{const s=fmt(cstr(f),a);out(s);return enc.encode(s).length},puts:s=>{out(cstr(s)+'\n');return 1},putchar:c=>{out(String.fromCharCode(c&255));return c},
-  getchar:()=>SI.nx(),getc:()=>SI.nx(),fgetc:()=>SI.nx(),scanf:(f,...a)=>scan(SI,cstr(f),a),sscanf:(s,f,...a)=>scan(SS(s),cstr(f),a),
+  getchar:()=>SI.nx(),scanf:(f,...a)=>scan(SI,cstr(f),a),sscanf:(s,f,...a)=>scan(SS(s),cstr(f),a),
   sprintf:(d,f,...a)=>wr(d,fmt(cstr(f),a)),snprintf:(d,n,f,...a)=>{const s=fmt(cstr(f),a);if(n>0)wr(d,enc.encode(s).length<n?s:dcd.decode(enc.encode(s).slice(0,n-1)));return enc.encode(s).length},
-  fprintf:(h,f,...a)=>{const s=fmt(cstr(f),a);out(s,h==258?'e':'');return s.length},fputs:(s,h)=>{out(cstr(s),h==258?'e':'');return 1},fputc:(c,h)=>{out(String.fromCharCode(c&255),h==258?'e':'');return c},putc:(c,h)=>{out(String.fromCharCode(c&255),h==258?'e':'');return c},
-  fflush:()=>0,fclose:()=>0,setbuf:()=>0,atoi:a=>parseInt(cstr(a))|0,rand:()=>{B.seed=(Math.imul(B.seed,1103515245)+12345)>>>0;return(B.seed>>>16)&32767},srand:s=>{B.seed=s>>>0;return 0},
-  exit:c=>{throw new Exit(c|0)},abort:()=>{throw new CErr('Aborted')},assert:c=>{if(!c)throw new CErr('Assertion failed')},free:p=>{if(p){const n=DV.getUint32(p-8,true);(FREE.get(n)||FREE.set(n,[]).get(n)).push(p)}return 0},
+  fprintf:(h,f,...a)=>{const s=fmt(cstr(f),a);fput(h,enc.encode(s));return enc.encode(s).length},fputs:(s,h)=>{fput(h,enc.encode(cstr(s)));return 1},
+  fputc:(c,h)=>{fput(h,[c&255]);return c},putc:(c,h)=>{fput(h,[c&255]);return c},fgetc:h=>fsrc(h).nx(),getc:h=>fsrc(h).nx(),fscanf:(h,f,...a)=>scan(fsrc(h),cstr(f),a),
+  fwrite:(p,z,n,h)=>{fput(h,U8.slice(p,p+z*n));return n},fread:(p,z,n,h)=>{const s=fsrc(h);let i=0;for(;i<z*n;i++){const c=s.nx();if(c<0)break;U8[p+i]=c}return z?Math.floor(i/z):0},
+  fflush:()=>0,fclose:()=>0,setbuf:()=>0,feof:h=>{const f=FH[h-300];return f&&f.e?1:0},ferror:()=>0,ftell:h=>{const f=FH[h-300];return f?f.p:-1},rewind:h=>{const f=FH[h-300];if(f){f.p=0;f.e=0}return 0},
+  fseek:(h,o,w)=>{const f=FH[h-300];if(!f)return -1;f.p=Math.max(0,Math.min(f.d.length,w==0?o:w==1?f.p+o:f.d.length+o));f.e=0;return 0},
+  remove:n=>FS.delete(cstr(n))?0:-1,perror:s=>{out(cstr(s)+': No such file or directory\n','e');return 0},
+  atoi:a=>parseInt(cstr(a))|0,rand:()=>{B.seed=(Math.imul(B.seed,1103515245)+12345)>>>0;return(B.seed>>>16)&32767},srand:s=>{B.seed=s>>>0;return 0},
+  exit:c=>{throw new Exit(c|0)},abort:()=>{throw new CErr('Aborted')},assert:c=>{if(!c)throw new CErr('Assertion failed')},free:p=>freeMem(p),
   strcmp:(a,b)=>{while(U8[a]&&U8[a]==U8[b]){a++;b++}return U8[a]-U8[b]},strncmp:(a,b,n)=>{while(n>1&&U8[a]&&U8[a]==U8[b]){a++;b++;n--}return n?U8[a]-U8[b]:0},memcmp:(a,b,n)=>{for(let i=0;i<n;i++)if(U8[a+i]!=U8[b+i])return U8[a+i]-U8[b+i];return 0},
-  qsort:(b,n,z,cmp)=>{const tmp=malloc(n*z+8);U8.copyWithin(tmp,b,b+n*z);const idx=[...Array(n).keys()];idx.sort((i,j)=>callFn(FLIST[cmp-FB],[tmp+i*z,tmp+j*z])|0);const c=U8.slice(tmp,tmp+n*z);idx.forEach((s,d)=>U8.set(c.subarray(s*z,s*z+z),b+d*z));return 0}});
+  qsort:(b,n,z,cmp)=>{if(n<=1)return 0;const tmp=malloc(n*z+8);U8.copyWithin(tmp,b,b+n*z);const idx=[...Array(n).keys()];idx.sort((i,j)=>callFn(FLIST[cmp-FB],[tmp+i*z,tmp+j*z])|0);const c=U8.slice(tmp,tmp+n*z);idx.forEach((s,d)=>U8.set(c.subarray(s*z,s*z+z),b+d*z));freeMem(tmp);return 0}});
 B.seed=1;
 def(LNG,{labs:Math.abs,llabs:Math.abs,atol:a=>parseInt(cstr(a))||0,atoll:a=>parseInt(cstr(a))||0,time:p=>{const t=Math.floor(Date.now()/1000);if(p)st(LNG,p,t);return t},clock:()=>Math.floor(performance.now()*1000),
   strtol:(s,e,b)=>{const t=cstr(s),m=/^\s*[+-]?(0[xX])?[0-9a-zA-Z]*/.exec(t)[0];if(e)st(PTR(VOID),e,s+m.length);return parseInt(m,b||10)||0}});
 def(ULNG,{strlen:a=>{chk(a,1);let e=a;while(U8[e])e++;return e-a}});
-def(PTR(VOID),{malloc:n=>malloc(n),calloc:(n,z)=>malloc(n*z),realloc:(p,n)=>{const q=malloc(n);if(p){const o=DV.getUint32(p-8,true);U8.copyWithin(q,p,p+Math.min(o,n));B.free(p)}return q},
-  memcpy:(d,s,n)=>(U8.copyWithin(d,s,s+n),d),memmove:(d,s,n)=>(U8.copyWithin(d,s,s+n),d),memset:(d,c,n)=>(U8.fill(c&255,d,d+n),d)});
+def(PTR(VOID),{malloc:n=>malloc(n),calloc:(n,z)=>malloc(n*z),realloc:(p,n)=>{if(!n){freeMem(p);return 0}if(!p)return malloc(n);const q=malloc(n);if(!q)return 0;const o=DV.getUint32(p-8,true);U8.copyWithin(q,p,p+Math.min(o,n));freeMem(p);return q},
+  memcpy:(d,s,n)=>(U8.copyWithin(d,s,s+n),d),memmove:(d,s,n)=>(U8.copyWithin(d,s,s+n),d),memset:(d,c,n)=>(U8.fill(c&255,d,d+n),d),
+  bsearch:(k,b,n,z,cmp)=>{let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>>1,el=b+mid*z,r=callFn(FLIST[cmp-FB],[k,el])|0;if(r===0)return el;if(r<0)hi=mid;else lo=mid+1}return 0}});
 def(PTR(CHR),{strcpy:(d,s)=>{let i=0;do{U8[d+i]=U8[s+i]}while(U8[s+i++]);return d},strncpy:(d,s,n)=>{let i=0;for(;i<n&&U8[s+i];i++)U8[d+i]=U8[s+i];for(;i<n;i++)U8[d+i]=0;return d},
   strcat:(d,s)=>{B.strcpy(d+B.strlen(d),s);return d},strncat:(d,s,n)=>{const e=d+B.strlen(d);let i=0;for(;i<n&&U8[s+i];i++)U8[e+i]=U8[s+i];U8[e+i]=0;return d},
   strchr:(s,c)=>{for(;;s++){if(U8[s]==(c&255))return s;if(!U8[s])return 0}},strrchr:(s,c)=>{let r=0;for(;;s++){if(U8[s]==(c&255))r=s;if(!U8[s])return r}},
   strstr:(h,n)=>{const i=cstr(h).indexOf(cstr(n));return i<0?0:h+enc.encode(cstr(h).slice(0,i)).length},strdup:s=>{const n=B.strlen(s),p=malloc(n+1);U8.copyWithin(p,s,s+n+1);return p},
-  fgets:(b,n)=>{let i=0,c;while(i<n-1){c=SI.pk();if(c<0)break;SI.nx();U8[b+i++]=c;if(c==10)break}if(!i)return 0;U8[b+i]=0;return b},fopen:()=>0});
-const FS=new Map(),FH=[];
-const fsrc=h=>h<300?SI:{pk:()=>{const f=FH[h-300];return f&&f.p<f.d.length?f.d[f.p]:-1},nx:()=>{const f=FH[h-300],c=f&&f.p<f.d.length?f.d[f.p++]:-1;if(c<0&&f)f.e=1;return c}};
-const fput=(h,b)=>{if(h<300){out(dcd.decode(Uint8Array.from(b)),h==258?'e':'');return}const f=FH[h-300];if(!f||!f.w)return;for(const x of b){if(f.a)f.p=f.d.length;f.d[f.p++]=x}};
-def(INT,{fprintf:(h,f,...a)=>{const s=fmt(cstr(f),a);fput(h,enc.encode(s));return s.length},fputs:(s,h)=>{fput(h,enc.encode(cstr(s)));return 1},
-  fputc:(c,h)=>{fput(h,[c&255]);return c},putc:(c,h)=>{fput(h,[c&255]);return c},fgetc:h=>fsrc(h).nx(),getc:h=>fsrc(h).nx(),fscanf:(h,f,...a)=>scan(fsrc(h),cstr(f),a),
-  fwrite:(p,z,n,h)=>{fput(h,U8.slice(p,p+z*n));return n},fread:(p,z,n,h)=>{const s=fsrc(h);let i=0;for(;i<z*n;i++){const c=s.nx();if(c<0)break;U8[p+i]=c}return z?Math.floor(i/z):0},
-  fclose:()=>0,feof:h=>{const f=FH[h-300];return f&&f.e?1:0},ferror:()=>0,ftell:h=>{const f=FH[h-300];return f?f.p:-1},rewind:h=>{const f=FH[h-300];if(f){f.p=0;f.e=0}return 0},
-  fseek:(h,o,w)=>{const f=FH[h-300];if(!f)return -1;f.p=Math.max(0,Math.min(f.d.length,w==0?o:w==1?f.p+o:f.d.length+o));f.e=0;return 0},
-  remove:n=>FS.delete(cstr(n))?0:-1,perror:s=>{out(cstr(s)+': No such file or directory\n','e');return 0}});
-def(PTR(CHR),{fopen:(n,m)=>{n=cstr(n);m=cstr(m);let d=FS.get(n);const r=m[0]=='r',w=m[0]=='w',a=m[0]=='a';if(r&&!d)return 0;if(!d||w){d=[];FS.set(n,d)}FH.push({d,p:a?d.length:0,w:!r||m.includes('+'),a,e:0});return 299+FH.length},
-  fgets:(b,n,h)=>{const s=fsrc(h);let i=0,c=0;while(i<n-1){c=s.pk();if(c<0)break;s.nx();U8[b+i++]=c;if(c==10)break}if(c<0&&h>=300&&FH[h-300])FH[h-300].e=1;if(!i)return 0;U8[b+i]=0;return b}});
+  fopen:(n,m)=>{n=cstr(n);m=cstr(m);let d=FS.get(n);const r=m[0]=='r',w=m[0]=='w',a=m[0]=='a';if(r&&!d)return 0;if(!d||w){d=[];FS.set(n,d)}FH.push({d,p:a?d.length:0,w:!r||m.includes('+'),a,e:0});return 299+FH.length},
+  fgets:(b,n,h)=>{const s=fsrc(h==null?256:h);let i=0,c=0;while(i<n-1){c=s.pk();if(c<0)break;s.nx();U8[b+i++]=c;if(c==10)break}if(c<0&&h>=300&&FH[h-300])FH[h-300].e=1;if(!i)return 0;U8[b+i]=0;return b}});
 const K0={NULL:[PTR(VOID),0],true:[INT,1],false:[INT,0],EOF:[INT,-1],RAND_MAX:[INT,32767],EXIT_SUCCESS:[INT,0],EXIT_FAILURE:[INT,1],INT_MAX:[INT,2147483647],INT_MIN:[INT,-2147483648],UINT_MAX:[UINT,4294967295],
   LONG_MAX:[LNG,9223372036854775807],LONG_MIN:[LNG,-9223372036854775808],LLONG_MAX:[LNG,9223372036854775807],LLONG_MIN:[LNG,-9223372036854775808],CHAR_BIT:[INT,8],SHRT_MAX:[INT,32767],SHRT_MIN:[INT,-32768],CHAR_MAX:[INT,127],CHAR_MIN:[INT,-128],UCHAR_MAX:[INT,255],
+  UINT8_MAX:[UINT,255],INT8_MAX:[INT,127],INT8_MIN:[INT,-128],UINT16_MAX:[UINT,65535],INT16_MAX:[INT,32767],INT16_MIN:[INT,-32768],UINT32_MAX:[UINT,4294967295],INT32_MAX:[INT,2147483647],INT32_MIN:[INT,-2147483648],UINT64_MAX:[ULNG,18446744073709551615],INT64_MAX:[LNG,9223372036854775807],INT64_MIN:[LNG,-9223372036854775808],
   M_PI:[DBL,Math.PI],M_E:[DBL,Math.E],M_SQRT2:[DBL,Math.SQRT2],M_LN2:[DBL,Math.LN2],M_LN10:[DBL,Math.LN10],M_PI_2:[DBL,Math.PI/2],M_PI_4:[DBL,Math.PI/4],M_LOG2E:[DBL,Math.LOG2E],M_LOG10E:[DBL,Math.LOG10E],
   INFINITY:[DBL,Infinity],HUGE_VAL:[DBL,Infinity],NAN:[DBL,NaN],DBL_MAX:[DBL,Number.MAX_VALUE],DBL_MIN:[DBL,2.2250738585072014e-308],DBL_EPSILON:[DBL,2.220446049250313e-16],FLT_MAX:[DBL,3.4028234663852886e38],FLT_EPSILON:[DBL,1.1920929e-7],
   CLOCKS_PER_SEC:[LNG,1e6],stdin:[INT,256],stdout:[INT,257],stderr:[INT,258]};
 const TD0={size_t:ULNG,va_list:ULNG,ssize_t:LNG,ptrdiff_t:LNG,bool:BOOL,FILE:INT,time_t:LNG,clock_t:LNG,int8_t:CHR,uint8_t:UCHR,int16_t:SHT,uint16_t:USHT,int32_t:INT,uint32_t:UINT,int64_t:LNG,uint64_t:ULNG,intptr_t:LNG,uintptr_t:ULNG};
 
 /* ---------- lexer + preprocessor ---------- */
-const RX=/(\s+)|(\/\/[^\n]*)|(0[xX][0-9a-fA-F]+[uUlL]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFuUlL]*)|([A-Za-z_]\w*)|("(?:\\.|[^"\\\n])*")|('(?:\\.|[^'\\\n])+')|(<<=|>>=|\.\.\.|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[-+*\/%&|^]=|[-+*\/%&|^~!<>=?:;,.(){}\[\]#])/y;
+const RX=/(\s+)|(\/\/[^\n]*)|(0[xX][0-9a-fA-F]+[uUlL]*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fFuUlL]*)|([A-Za-z_]\w*)|("(?:\\.|[^"\\\n])*")|('(?:\\.|[^'\\\n])+')|(<<=|>>=|\.\.\.|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||##|[-+*\/%&|^]=|[-+*\/%&|^~!<>=?:;,.(){}\[\]#])/y;
 function unesc(s){return s.replace(/\\(x[0-9a-fA-F]+|[0-7]{1,3}|.)/g,(_,e)=>{const c=e[0];if(c=='x')return String.fromCharCode(parseInt(e.slice(1),16));if(/[0-7]/.test(c))return String.fromCharCode(parseInt(e,8));return{n:'\n',t:'\t',r:'\r',a:'\x07',b:'\b',f:'\f',v:'\v'}[c]??c})}
 function tokenize(s,l){const o=[];RX.lastIndex=0;
   while(RX.lastIndex<s.length){const m=RX.exec(s);if(!m)throw new CErr('main.c:'+l+": error: stray '"+s[RX.lastIndex]+"' in program");
@@ -150,6 +151,7 @@ function tokenize(s,l){const o=[];RX.lastIndex=0;
     else if(m[4])o.push({t:'id',v:m[4],l});else if(m[5])o.push({t:'s',v:unesc(m[5].slice(1,-1)),l});
     else if(m[6])o.push({t:'c',v:unesc(m[6].slice(1,-1)).charCodeAt(0),l});else o.push({t:'p',v:m[7],l})}
   return o}
+const tokStr=t=>t.t=='s'?JSON.stringify(t.v):t.t=='c'?("'"+String.fromCharCode(t.v)+"'"):String(t.v);
 function expand(ts,d){const o=[];
   for(let i=0;i<ts.length;i++){const t=ts[i],m=t.t=='id'&&d<20&&MAC.get(t.v);
     if(!m){o.push(t);continue}
@@ -157,8 +159,31 @@ function expand(ts,d){const o=[];
     if(!(ts[i+1]&&ts[i+1].t=='p'&&ts[i+1].v=='(')){o.push(t);continue}
     let j=i+2,dp=1;const args=[[]];
     for(;j<ts.length;j++){const x=ts[j];if(x.t=='p'){if(x.v=='(')dp++;else if(x.v==')'){dp--;if(!dp)break}else if(x.v==','&&dp==1){args.push([]);continue}}args[args.length-1].push(x)}
-    i=j;const sub=[];for(const x of tokenize(m.body,t.l)){const pi=x.t=='id'?m.ps.indexOf(x.v):-1;if(pi>=0)sub.push(...(args[pi]||[]));else sub.push(x)}
-    o.push(...expand(sub,d+1))}
+    i=j;
+    const raw=tokenize(m.body,t.l),sub=[];
+    for(let k=0;k<raw.length;k++){
+      const x=raw[k];
+      if(x.t=='p'&&x.v=='#'&&k+1<raw.length&&raw[k+1].t=='id'){
+        const pi=m.ps.indexOf(raw[k+1].v);
+        if(pi>=0){
+          const txt=(args[pi]||[]).map(tokStr).join(' ').replace(/\s*([()[\].,;])\s*/g,'$1');
+          sub.push({t:'s',v:txt,l:t.l});k++;continue;
+        }
+      }
+      const pi=x.t=='id'?m.ps.indexOf(x.v):-1;
+      if(pi>=0)sub.push(...(args[pi]||[]));
+      else sub.push(x);
+    }
+    const pasted=[];
+    for(let k=0;k<sub.length;k++){
+      if(sub[k].t=='p'&&sub[k].v=='##'&&pasted.length>0&&k+1<sub.length){
+        const prev=pasted.pop(),next=sub[++k];
+        const joined=tokStr(prev)+tokStr(next);
+        const rtoks=tokenize(joined,t.l);
+        if(rtoks.length)pasted.push(...rtoks);
+      }else pasted.push(sub[k]);
+    }
+    o.push(...expand(pasted,d+1))}
   return o}
 function lex(src){src=src.replace(/\r/g,'').replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,' '));
   const stack=[];let on=true,all=[];
@@ -268,7 +293,7 @@ function mkCall(fe,args){
   return{t,f,a:t.k=='S'?f:undefined}}
 function callFn(fn,args){
   if(!fn.body)throw new CErr("undefined reference to '"+fn.name+"'");
-  const sfp=fp,svb=vaBase;fp=sp;sp+=fn.fs;const vb=sp,nv=fn.va?Math.max(args.length-fn.ps.length,0):0;sp+=nv*8;if(sp>HEAP)throw new CErr('Stack overflow (infinite recursion?)');U8.fill(0,fp,sp);vaBase=vb;for(let i=0;i<nv;i++)DV.setFloat64(vb+i*8,args[fn.ps.length+i],true);
+  const sfp=fp,svb=vaBase;fp=sp;sp+=fn.fs;const vb=sp,nv=fn.va?Math.max(args.length-fn.ps.length,0):0;sp+=nv*8;if(sp>=hp)throw new CErr('Stack overflow (infinite recursion or heap collision)');U8.fill(0,fp,sp);vaBase=vb;for(let i=0;i<nv;i++)DV.setFloat64(vb+i*8,args[fn.ps.length+i],true);
   for(let i=0;i<fn.ps.length;i++){const p=fn.ps[i];if(args[i]===undefined)continue;if(p.t.k=='S')U8.copyWithin(fp+p.off,args[i],args[i]+p.t.s);else st(p.t,fp+p.off,args[i])}
   rv=0;fn.body();const r=rv;sp=fp;fp=sfp;vaBase=svb;return r}
 function primary(){const t=tk;
@@ -276,11 +301,11 @@ function primary(){const t=tk;
   if(t.t=='c'){nx();return{t:INT,f:()=>t.v}}
   if(t.t=='s'){let s='';while(tk.t=='s'){s+=tk.v;nx()}const a=putstr(s);return{t:PTR(CHR),f:()=>a}}
   if(is('(')){nx();const e=expr();expect(')');return e}
-  if(t.t=='id'&&/^va_(start|arg|end|copy)$/.test(t.v)){nx();expect('(');const ap=assignE();let ty=VOID,b=null;
-    if(is(',')){nx();if(t.v=='va_arg')ty=declarator(baseType()).t;else b=assignE()}expect(')');
-    if(t.v=='va_arg')return{t:ty,f:()=>{const p=ld(ULNG,ap.a());st(ULNG,ap.a(),p+8);return cvv(DBL,ty,DV.getFloat64(p,true))}};
-    if(t.v=='va_start')return{t:VOID,f:()=>{st(ULNG,ap.a(),vaBase)}};
-    if(t.v=='va_copy')return{t:VOID,f:()=>{st(ULNG,ap.a(),ld(ULNG,b.a()))}};
+  if(t.t=='id'&&/^va_(start|arg|end|copy)$/.test(t.v)){const op=t.v;nx();expect('(');const ap=assignE();let ty=VOID,b=null;
+    if(is(',')){nx();if(op=='va_arg')ty=declarator(baseType()).t;else b=assignE()}expect(')');
+    if(op=='va_arg')return{t:ty,f:()=>{const p=ld(ULNG,ap.a());st(ULNG,ap.a(),p+8);return cvv(DBL,ty,DV.getFloat64(p,true))}};
+    if(op=='va_start')return{t:VOID,f:()=>{st(ULNG,ap.a(),vaBase)}};
+    if(op=='va_copy')return{t:VOID,f:()=>{st(ULNG,ap.a(),ld(ULNG,b.a()))}};
     return{t:VOID,f:()=>0}}
   if(t.t=='id'){nx();const v=lookup(t.v);
     if(v){const a=v.off!=null?()=>fp+v.off:()=>v.addr;return lv(v.t,a)}
