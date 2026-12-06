@@ -14,7 +14,7 @@
 /* Palette sampled from jellykit.site (light and dark) */
 :root{
   --bg:#f6f5f0; --rail:#f2efe8; --surface:#fdfcf8; --surface2:#efece4; --ink:#2a2722; --muted:#6b685f; --line:#e1e0dc;
-  --accent:#f6dc85; --accent-strong:#2a2722; --accent-ink:#1d1a0f; --inv-bg:#2a2722; --inv-ink:#fdfcf8;
+  --accent:#b7e4c7; --accent-strong:#2a2722; --accent-ink:#10301d; --inv-bg:#2a2722; --inv-ink:#fdfcf8; --term-accent:#a8dcb9; color-scheme:light;
   --pill:#aee3c5; --pill-ink:#1c3a2b; --ok:#2e8b62; --warn:#d9a400; --err:#c0392b;
   --shadow:0 1px 2px rgba(42,39,34,.05);
   --kw:#5b4fc4; --str:#4a7d2c; --num:#c0553f; --com:#9a968b; --def:#3d5fc4; --bi:#a24a7c;
@@ -24,7 +24,7 @@
 }
 [data-theme=dark]{
   --bg:#161513; --rail:#12110f; --surface:#1e1d1b; --surface2:#24231f; --ink:#e6e2d9; --muted:#999691; --line:#2e2e2c;
-  --accent:#d9c16b; --accent-strong:#d9c16b; --accent-ink:#151203; --inv-bg:#e6e2d9; --inv-ink:#161513;
+  --accent:#9fd4b0; --accent-strong:#9fd4b0; --accent-ink:#0d2216; --inv-bg:#e6e2d9; --inv-ink:#161513; color-scheme:dark;
   --pill:#87bfa2; --pill-ink:#10241a; --ok:#87bfa2; --warn:#d9c16b; --err:#e0877a;
   --shadow:none;
   --kw:#b4abe0; --str:#abc183; --num:#e0a090; --com:#6f6c64; --def:#9fb0ee; --bi:#e0b0c8;
@@ -118,13 +118,13 @@ a{color:inherit}
 .fallback{width:100%;height:100%;border:0;resize:none;padding:12px 14px;background:transparent;font:13.5px/1.65 var(--mono);tab-size:4}
 
 /* ---------- terminal (always black, in both themes) ---------- */
-.termpane{--surface:#161513;--surface2:#24231f;--ink:#e6e2d9;--muted:#999691;--line:#2e2e2c;--err:#e0877a;--ok:#87bfa2;--accent-strong:#d9c16b;background:#161513;color:var(--ink);border-color:#161513}
+.termpane{--surface:#161513;--surface2:#24231f;--ink:#e6e2d9;--muted:#999691;--line:#2e2e2c;--err:#e0877a;--ok:#87bfa2;--accent-strong:var(--term-accent);background:#161513;color:var(--ink);border-color:#161513}
 [data-theme=dark] .termpane{border-color:#2e2e2c}
 .termpane .pane-head{border-bottom-color:var(--line)}
 #out{flex:1;margin:0;padding:14px 16px;overflow:auto;font:13.5px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;cursor:text;outline:none}
 #out .e{color:var(--err)} #out .m{color:var(--muted)} #out .ok{color:var(--ok)} #out .in{color:var(--accent-strong)}
 #out .hint{color:var(--muted);font-family:var(--sans)}
-.tin{display:inline-block;width:min(60ch,75%);vertical-align:baseline;border:0;border-bottom:1px dashed #5a5748;background:transparent;color:#d9c16b;caret-color:#d9c16b;font:inherit;padding:0 2px;outline:none}
+.tin{display:inline-block;width:min(60ch,75%);vertical-align:baseline;border:0;border-bottom:1px dashed color-mix(in srgb,var(--term-accent) 45%,transparent);background:transparent;color:var(--term-accent);caret-color:var(--term-accent);font:inherit;padding:0 2px;outline:none}
 @media (pointer:coarse){.tin{font-size:16px}}
 
 /* ---------- toast ---------- */
@@ -183,8 +183,85 @@ a{color:inherit}
 /* per-language accent: Python = candy yellow (default), C = candy pink */
 :root[data-lang=c]{--accent:#fbcfe2;--accent-ink:#3b0f25}
 [data-theme=dark][data-lang=c]{--accent:#f4bcd3;--accent-strong:#f4bcd3;--accent-ink:#2b0a19}
-[data-lang=c] .termpane{--accent-strong:#f4bcd3}
-[data-lang=c] .tin{color:#f4bcd3;caret-color:#f4bcd3}
+:root[data-lang=c]{--term-accent:#f4bcd3}
+
+/* explorer toolbar: icon + label so each action is obvious */
+.exh{margin-bottom:8px}
+.extools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.exbtn{display:flex;align-items:center;gap:6px;min-width:0;padding:9px 7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font-size:12px;font-weight:600;line-height:1.1;text-align:left;transition:background .15s,transform .1s,border-color .15s}
+.exbtn svg{flex:none;width:18px;height:18px}
+.tab i,.filetab i{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.exbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exbtn:hover{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.exbtn:active{transform:scale(.97)}
+.exbtn:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+
+/* scrollbars: slim, themed, no arrow buttons (fixes the chunky Windows bar) */
+:root{--sb:rgba(42,39,34,.3)}
+[data-theme=dark]{--sb:rgba(230,226,217,.28)}
+.termpane{--sb:rgba(230,226,217,.28)}
+*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+@supports not (scrollbar-color:auto){
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--sb);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-button{display:none}
+}
+.rail{overflow-x:hidden}
+.langs{scrollbar-width:none}.langs::-webkit-scrollbar{display:none}
+
+/* responsive: phones, tablets, laptops */
+:root{--hh:64px;--top:calc(var(--hh) + env(safe-area-inset-top,0px));--gap:clamp(8px,1.4vw,16px)}
+html{-webkit-text-size-adjust:100%}
+body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.top{height:var(--top);padding-top:env(safe-area-inset-top,0px)}
+.work{padding:var(--gap)}
+.CodeMirror,.fallback,#out{font-size:clamp(12.5px,.3vw + 11.2px,15px)}
+.scrim{display:none}
+@media (min-width:1500px){.shell{grid-template-columns:300px minmax(0,1fr)}}
+@media (min-width:981px) and (max-width:1180px){.shell{grid-template-columns:256px minmax(0,1fr)}.langs button{padding:7px 12px}}
+@media (max-width:980px){
+  .shell,.shell.collapsed{grid-template-columns:minmax(0,1fr)}
+  .rail{top:var(--top);width:min(86vw,330px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+  .scrim{display:block;position:fixed;inset:var(--top) 0 0 0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .2s;z-index:24}
+  .rail.open~.scrim{opacity:1;pointer-events:auto}
+  .work{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}
+}
+@media (max-width:980px) and (orientation:landscape){
+  .work{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+}
+@media (max-width:640px){
+  :root{--hh:56px}
+  .top{gap:8px;padding-left:10px;padding-right:10px}
+  .brand b{display:none}
+  .logo{width:32px;height:32px}
+  .langs{margin-left:0;flex:0 1 auto;min-width:0}
+  .langs button{padding:6px 11px}
+  .iconbtn,.iconbtn.big,.btn.primary,.btn.stop{height:40px}
+  .iconbtn,.iconbtn.big{width:40px}
+  .btn.primary,.btn.stop{padding-left:14px;padding-right:14px}
+  .pane-head{padding:6px 8px 6px 10px;min-height:42px}
+  .tools button{padding:6px 8px;font-size:12.5px}
+  .status{gap:10px;padding:5px 12px;font-size:11.5px}
+  .toast{left:12px;right:12px;bottom:calc(36px + env(safe-area-inset-bottom,0px));text-align:center}
+}
+@media (max-width:420px){.brand{display:none}.langs .soon{display:none}}
+@media (max-width:360px){.langs button{padding:6px 8px}.btn.primary,.btn.stop{padding-left:11px;padding-right:11px}}
+@media (max-height:520px){
+  :root{--hh:52px}
+  .iconbtn,.iconbtn.big,.btn.primary,.btn.stop{height:38px}
+  .iconbtn,.iconbtn.big{width:38px}
+  .pane-head{min-height:38px}
+  .status{padding:3px 12px}
+}
+@media (pointer:coarse){
+  .rail li button.item{min-height:44px}
+  .exbtn{min-height:46px}
+  .tab{padding-top:8px;padding-bottom:8px}
+  .tools button{min-height:36px}
+  #saveForm input{font-size:16px}
+  .CodeMirror textarea{font-size:16px!important}
+}
 </style>
 </head>
 <body>
@@ -204,13 +281,12 @@ a{color:inherit}
 <div class="shell" id="shell">
   <aside class="rail" id="rail">
     <section>
-      <div class="exh"><h3>Explorer</h3>
-        <div class="exbtns">
-          <button class="iconbtn sm" id="newFile" title="New file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg></button>
-          <button class="iconbtn sm" id="newFolder" title="New folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/><path d="M12 10v6M9 13h6"/></svg></button>
-          <button class="iconbtn sm" id="open" title="Open files from this device"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></button>
-          <button class="iconbtn sm" id="zipBtn" title="Download project as .zip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></button>
-        </div>
+      <div class="exh"><h3>Explorer</h3></div>
+      <div class="extools" role="toolbar" aria-label="File actions">
+        <button class="exbtn" id="newFile" title="New file" aria-label="New file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg><span>New file</span></button>
+        <button class="exbtn" id="newFolder" title="New folder" aria-label="New folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/><path d="M12 10v6M9 13h6"/></svg><span>New folder</span></button>
+        <button class="exbtn" id="open" title="Open files from this device" aria-label="Open files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span>Open</span></button>
+        <button class="exbtn" id="zipBtn" title="Download project as .zip" aria-label="Download project as .zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="5" rx="1.2"/><path d="M4.5 8v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8"/><path d="M12 11.5v6m0 0-2.4-2.4m2.4 2.4 2.4-2.4"/></svg><span>Export .zip</span></button>
       </div>
       <ul id="files"></ul>
     </section>
@@ -231,6 +307,7 @@ a{color:inherit}
       Code runs in a WebAssembly sandbox inside this tab. Snippets are kept in this browser's local storage only.
     </div>
   </aside>
+  <div class="scrim" id="scrim"></div>
 
   <main class="work" id="work">
     <section class="pane" id="editorPane">
@@ -1062,6 +1139,8 @@ const shell = $('#shell'), rail = $('#rail');
 const isMobile = () => matchMedia('(max-width:980px)').matches;
 function closeRailOnMobile(){ if (isMobile()) rail.classList.remove('open'); }
 $('#menu').onclick = () => isMobile() ? rail.classList.toggle('open') : shell.classList.toggle('collapsed');
+$('#scrim').onclick = () => rail.classList.remove('open');
+addEventListener('resize', () => { if (!isMobile()) rail.classList.remove('open'); });
 
 const prefersDark = matchMedia('(prefers-color-scheme:dark)').matches;
 function setTheme(t){
