@@ -35,29 +35,69 @@
       const bar = document.createElement('header'); bar.className = 'tk-titlebar';
       const title = document.createElement('strong'); title.className = 'tk-title';
       const controls = document.createElement('div'); controls.className = 'tk-controls';
-      const min = this.control('—', 'Minimize', () => { win.classList.add('tk-minimized'); });
-      const max = this.control('□', 'Maximize', () => { win.classList.toggle('tk-maximized'); win.classList.remove('tk-minimized'); });
-      const close = this.control('×', 'Close', () => this.send({id, t:'close'}));
-      controls.append(min, max, close); bar.append(title, controls);
+      const close = this.control('', 'Close', () => this.send({id, t:'close'}));
+      const min = this.control('', 'Minimize', () => this.minimize(id));
+      const max = this.control('', 'Maximize', () => this.toggleMaximize(id));
+      controls.append(close, min, max); bar.append(title, controls);
       const body = document.createElement('div'); body.className = 'tk-window-body';
       win.append(bar, body); this.host.appendChild(win);
       this.drag(bar, win);
       win.addEventListener('pointerdown', () => { win.style.zIndex = ++this.z; });
-      w = { el:win, bar, title, body }; this.windows.set(id, w); return w;
+      w = { el:win, bar, title, body, minimized:false, maximized:false, restore:null };
+      this.windows.set(id, w); return w;
     }
-    control(label, title, fn) { const b = document.createElement('button'); b.type='button'; b.textContent=label; b.title=title; b.setAttribute('aria-label', title); b.addEventListener('click', fn); return b; }
+    control(label, title, fn) {
+      const b = document.createElement('button'); b.type='button'; b.textContent=label;
+      b.title=title; b.setAttribute('aria-label', title); b.className='tk-control tk-'+title.toLowerCase();
+      b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b;
+    }
+    minimize(id) {
+      const w=this.windows.get(id); if(!w || w.minimized) return;
+      w.minimized=true; w.el.classList.add('tk-minimized'); this.renderDock();
+    }
+    restore(id) {
+      const w=this.windows.get(id); if(!w) return;
+      w.minimized=false; w.el.classList.remove('tk-minimized');
+      w.el.style.zIndex=++this.z; this.renderDock();
+    }
+    toggleMaximize(id) {
+      const w=this.windows.get(id); if(!w) return;
+      if(!w.maximized) {
+        w.restore={left:w.el.style.left,top:w.el.style.top,width:w.el.style.width,height:w.el.style.height,transform:w.el.style.transform};
+        w.maximized=true; w.el.classList.add('tk-maximized');
+      } else {
+        w.maximized=false; w.el.classList.remove('tk-maximized');
+        const r=w.restore||{}; for(const k of ['left','top','width','height','transform']) w.el.style[k]=r[k]||'';
+      }
+    }
+    renderDock() {
+      let dock=this.host.querySelector('.tk-dock');
+      if(!dock){dock=document.createElement('div');dock.className='tk-dock';this.host.appendChild(dock);}
+      dock.replaceChildren();
+      for(const [id,w] of this.windows) if(w.minimized) {
+        const b=document.createElement('button'); b.type='button'; b.className='tk-dock-item';
+        b.textContent=w.title.textContent||'Tkinter window'; b.title='Restore '+b.textContent;
+        b.addEventListener('click',()=>this.restore(id)); dock.appendChild(b);
+      }
+      dock.hidden=!dock.children.length;
+    }
     drag(bar, win) {
-      let sx=0, sy=0, ox=0, oy=0;
+      let sx=0, sy=0, ox=0, oy=0, active=false;
       bar.addEventListener('pointerdown', e => {
-        if (e.target.closest('button') || win.classList.contains('tk-maximized')) return;
+        if (e.target.closest('button') || win.classList.contains('tk-maximized') || e.button!==0) return;
         const r=win.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top;
-        bar.setPointerCapture(e.pointerId);
+        // Convert centered initial placement to pixel coordinates before applying drag deltas.
+        win.style.transform='none'; win.style.left=ox+'px'; win.style.top=oy+'px';
+        active=true; bar.setPointerCapture(e.pointerId); e.preventDefault();
       });
       bar.addEventListener('pointermove', e => {
-        if (!bar.hasPointerCapture(e.pointerId)) return;
-        win.style.left=Math.max(0, ox+e.clientX-sx)+'px'; win.style.top=Math.max(0, oy+e.clientY-sy)+'px';
+        if (!active || !bar.hasPointerCapture(e.pointerId)) return;
+        const r=win.getBoundingClientRect();
+        const maxX=Math.max(0,window.innerWidth-r.width), maxY=Math.max(0,window.innerHeight-r.height);
+        win.style.left=Math.min(maxX,Math.max(0,ox+e.clientX-sx))+'px';
+        win.style.top=Math.min(maxY,Math.max(0,oy+e.clientY-sy))+'px';
       });
-      const end=e=>{ if(bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); };
+      const end=e=>{ active=false; if(bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); };
       bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end);
     }
     upsert(op) {
@@ -69,7 +109,11 @@
       w.title.textContent = esc(rootOp.o?.title || 'Tkinter window');
       if (op.k === 'tk' || op.k === 'toplevel') {
         const geo = /^([0-9]+)x([0-9]+)(?:([+-][0-9]+)([+-][0-9]+))?$/.exec(esc(op.o?.geometry));
-        if (geo) { w.el.style.width=Math.max(220,+geo[1])+'px'; w.el.style.minHeight=Math.max(120,+geo[2])+'px'; if(geo[3])w.el.style.left=Math.max(0,+geo[3])+'px'; if(geo[4])w.el.style.top=Math.max(0,+geo[4])+'px'; }
+        if (geo) {
+          w.el.style.width=Math.min(Math.max(220,+geo[1]),window.innerWidth-24)+'px';
+          w.el.style.minHeight=Math.max(120,+geo[2])+'px';
+          if(geo[3] || geo[4]) { w.el.style.transform='none'; if(geo[3])w.el.style.left=Math.max(0,+geo[3])+'px'; if(geo[4])w.el.style.top=Math.max(0,+geo[4])+'px'; }
+        }
         return;
       }
       let node=this.nodes.get(op.id); let el=node.el;
@@ -113,7 +157,8 @@
       }else if(m==='place'){el.style.position='absolute';if(mo.x!=null)el.style.left=mo.x+'px';if(mo.y!=null)el.style.top=mo.y+'px';}
       el.style.boxSizing='border-box';
     }
-    remove(id){const n=this.nodes.get(id);if(n?.el)n.el.remove();this.nodes.delete(id);const w=this.windows.get(id);if(w){w.el.remove();this.windows.delete(id);}}
+    remove(id){const n=this.nodes.get(id);if(n?.el)n.el.remove();this.nodes.delete(id);const w=this.windows.get(id);if(w){w.el.remove();this.windows.delete(id);this.renderDock();}}
+    clearAll(){for(const w of this.windows.values())w.el.remove();this.windows.clear();this.nodes.clear();this.renderDock();}
   }
   window.runLocalTkOverlay = new TkOverlay();
 })();
