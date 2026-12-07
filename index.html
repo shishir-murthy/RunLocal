@@ -272,25 +272,30 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
   .CodeMirror textarea{font-size:16px!important}
 }
 
-/* ---------- Tkinter desktop-style in-page windows ---------- */
-#tk-overlay-host{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;font-family:var(--sans)}
-.tk-window{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 90px);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.28);}
-.tk-titlebar{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--line);touch-action:none;cursor:move;user-select:none}
-.tk-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tk-controls{display:flex;gap:8px;flex:none;order:-1;margin-right:2px}
-.tk-controls button{width:13px;height:13px;min-width:13px;padding:0;border:0;border-radius:50%;font-size:0;line-height:1;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);position:relative}
-.tk-controls .tk-close{background:#ff5f57}.tk-controls .tk-minimize{background:#febc2e}.tk-controls .tk-maximize{background:#28c840}
-.tk-controls button:hover:after{content:attr(aria-label);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9px;color:rgba(0,0,0,.65);font-weight:800}
-.tk-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100vw - 24px);overflow-x:auto;padding:7px 9px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);box-shadow:0 8px 28px rgba(0,0,0,.2);pointer-events:auto;backdrop-filter:blur(14px)}
-.tk-dock[hidden]{display:none}.tk-dock-item{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);color:var(--ink);font:600 12px var(--sans)}.tk-dock-item:active{background:var(--accent)}
+/* ---------- macOS-inspired Tkinter overlay windows ---------- */
+#tk-overlay-host{position:fixed;inset:0;z-index:8000;pointer-events:none;overflow:hidden;font-family:var(--sans);isolation:isolate}
+.tk-window{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 90px);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:15px;box-shadow:0 18px 60px rgba(0,0,0,.28);}
+.tk-titlebar{position:relative;min-height:42px;flex:none;display:flex;align-items:center;justify-content:flex-start;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--line);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.tk-titlebar:active{cursor:grabbing}
+.tk-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:55%;font-size:13px;font-weight:650;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.tk-controls{display:flex;align-items:center;gap:8px;flex:none;position:relative;z-index:2}
+.tk-controls button.tk-control{appearance:none!important;-webkit-appearance:none!important;display:block!important;box-sizing:border-box!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;font-size:0!important;line-height:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)!important;cursor:pointer!important;opacity:1!important;position:relative!important}
+.tk-controls button.tk-close{background:#ff5f57!important}.tk-controls button.tk-minimize{background:#febc2e!important}.tk-controls button.tk-maximize{background:#28c840!important}
+.tk-controls button.tk-control:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.tk-controls button.tk-control:hover:after{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.15)}
+.tk-dock{position:absolute;z-index:2147483000;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100vw - 24px);overflow-x:auto;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);box-shadow:0 8px 28px rgba(0,0,0,.24);pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.tk-dock[hidden]{display:none!important}.tk-dock-item{appearance:none;-webkit-appearance:none;max-width:180px;min-height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);border-radius:9px;padding:7px 12px;background:var(--surface);color:var(--ink);font:600 12px var(--sans);cursor:pointer;pointer-events:auto}
+.tk-window.tk-minimized{display:none!important}
+.tk-window.tk-maximized{left:8px!important;top:8px!important;transform:none!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-height:none!important}
+.tk-maximized .tk-window-body{max-height:none;flex:1}
 .tk-window-body{padding:14px;overflow:auto;min-height:72px;max-height:calc(100dvh - 150px);position:relative;display:flex;flex-direction:column;gap:8px}
 .tk-widget{font:13px/1.45 var(--sans);color:var(--ink);max-width:100%}
 .tk-widget.tk-frame{gap:8px;min-width:0}.tk-widget.tk-labelframe{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}.tk-widget.tk-labelframe::before{content:attr(data-label);display:block;font-weight:600;margin-bottom:6px}
 .tk-widget.tk-label{white-space:pre-wrap}.tk-widget.tk-button{align-self:flex-start;padding:7px 13px;border:1px solid var(--line);border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
 .tk-widget.tk-entry,.tk-widget.tk-text,.tk-widget.tk-combo,.tk-widget.tk-list{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
 .tk-widget.tk-text{min-height:90px;resize:vertical}.tk-widget.tk-check,.tk-widget.tk-radio{display:flex;align-items:center;gap:8px}.tk-widget.tk-sep{border:0;border-top:1px solid var(--line);width:100%}.tk-widget.tk-progress{width:100%;accent-color:var(--ok)}
-.tk-minimized{display:none}.tk-maximized{left:8px!important;top:8px!important;transform:none!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-height:none!important}.tk-maximized .tk-window-body{max-height:none;flex:1}
-.tk-toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(90vw,520px);padding:9px 14px;border-radius:9px;background:var(--inv-bg);color:var(--inv-ink);font-size:12px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.tk-toast{position:absolute;z-index:2147483001;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(90vw,520px);padding:9px 14px;border-radius:9px;background:var(--inv-bg);color:var(--inv-ink);font-size:12px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+@media(max-width:600px){.tk-window{width:calc(100vw - 20px);max-height:calc(100dvh - 76px)}.tk-window-body{max-height:calc(100dvh - 136px)}}
 
 </style>
 </head>

@@ -82,23 +82,40 @@
       dock.hidden=!dock.children.length;
     }
     drag(bar, win) {
-      let sx=0, sy=0, ox=0, oy=0, active=false;
+      let active = false, pointerId = null, startX = 0, startY = 0, originX = 0, originY = 0;
+      const move = e => {
+        if (!active || e.pointerId !== pointerId) return;
+        e.preventDefault();
+        const rect = win.getBoundingClientRect();
+        const maxX = Math.max(0, window.innerWidth - rect.width);
+        const maxY = Math.max(0, window.innerHeight - rect.height);
+        const x = Math.min(maxX, Math.max(0, originX + e.clientX - startX));
+        const y = Math.min(maxY, Math.max(0, originY + e.clientY - startY));
+        win.style.left = `${x}px`;
+        win.style.top = `${y}px`;
+      };
+      const end = e => {
+        if (!active || (e.pointerId != null && e.pointerId !== pointerId)) return;
+        active = false; pointerId = null;
+        document.removeEventListener('pointermove', move, true);
+        document.removeEventListener('pointerup', end, true);
+        document.removeEventListener('pointercancel', end, true);
+      };
       bar.addEventListener('pointerdown', e => {
-        if (e.target.closest('button') || win.classList.contains('tk-maximized') || e.button!==0) return;
-        const r=win.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top;
-        // Convert centered initial placement to pixel coordinates before applying drag deltas.
-        win.style.transform='none'; win.style.left=ox+'px'; win.style.top=oy+'px';
-        active=true; bar.setPointerCapture(e.pointerId); e.preventDefault();
+        if (e.target.closest('.tk-controls') || win.classList.contains('tk-maximized') || e.button !== 0) return;
+        const rect = win.getBoundingClientRect();
+        // Freeze the current visual position before moving; never mix centered transforms with drag deltas.
+        win.style.transform = 'none';
+        win.style.left = `${rect.left}px`;
+        win.style.top = `${rect.top}px`;
+        startX = e.clientX; startY = e.clientY;
+        originX = rect.left; originY = rect.top;
+        pointerId = e.pointerId; active = true;
+        document.addEventListener('pointermove', move, {capture:true, passive:false});
+        document.addEventListener('pointerup', end, true);
+        document.addEventListener('pointercancel', end, true);
+        e.preventDefault();
       });
-      bar.addEventListener('pointermove', e => {
-        if (!active || !bar.hasPointerCapture(e.pointerId)) return;
-        const r=win.getBoundingClientRect();
-        const maxX=Math.max(0,window.innerWidth-r.width), maxY=Math.max(0,window.innerHeight-r.height);
-        win.style.left=Math.min(maxX,Math.max(0,ox+e.clientX-sx))+'px';
-        win.style.top=Math.min(maxY,Math.max(0,oy+e.clientY-sy))+'px';
-      });
-      const end=e=>{ active=false; if(bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); };
-      bar.addEventListener('pointerup',end); bar.addEventListener('pointercancel',end);
     }
     upsert(op) {
       this.nodes.set(op.id, {op, el:this.nodes.get(op.id)?.el});
@@ -107,6 +124,7 @@
       const w = this.ensureWindow(rootId, op.k === 'tk' || op.k === 'toplevel' ? op : this.nodes.get(rootId)?.op || op);
       const rootOp = this.nodes.get(rootId)?.op || op;
       w.title.textContent = esc(rootOp.o?.title || 'Tkinter window');
+      if (w.minimized) this.renderDock();
       if (op.k === 'tk' || op.k === 'toplevel') {
         const geo = /^([0-9]+)x([0-9]+)(?:([+-][0-9]+)([+-][0-9]+))?$/.exec(esc(op.o?.geometry));
         if (geo) {
