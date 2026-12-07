@@ -826,7 +826,14 @@ function pyWorkerMain(){
       return;
     }
     if (m.type === 'tk-dispatch'){
-      try { py.globals.get('tkinter').get('_dispatch')(JSON.stringify(m.payload)); } catch(err) { self.postMessage({type:'out',text:'Tkinter event error: '+String(err)+'\n',cls:'e'}); }
+      try {
+        py.globals.set('__runlocal_tk_payload', JSON.stringify(m.payload));
+        py.runPython("import tkinter; tkinter._dispatch(__runlocal_tk_payload)");
+      } catch(err) {
+        self.postMessage({type:'out',text:'Tkinter event error: '+String(err)+'\n',cls:'e'});
+      } finally {
+        try { py.globals.delete('__runlocal_tk_payload'); } catch {}
+      }
       return;
     }
     if (m.type === 'run'){
@@ -852,8 +859,13 @@ function pyWorkerMain(){
       try{
         await py.loadPackagesFromImports(m.code);
         py.runPython('import tkinter; tkinter._reset()');
-        const tk = py.globals.get('tkinter');
-        const prepared = tk.get('_prep')(m.code);
+        py.globals.set('__runlocal_tk_source', m.code);
+        let prepared;
+        try {
+          prepared = py.runPython('import tkinter; tkinter._prep(__runlocal_tk_source)');
+        } finally {
+          py.globals.delete('__runlocal_tk_source');
+        }
         const g = py.toPy({ __name__:'__main__' });
         try{ await py.runPythonAsync(prepared, { globals:g }); } finally { g.destroy(); }
       }catch(err){
