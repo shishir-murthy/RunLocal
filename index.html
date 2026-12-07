@@ -271,6 +271,24 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
   #saveForm input{font-size:16px}
   .CodeMirror textarea{font-size:16px!important}
 }
+
+/* ---------- Tkinter desktop-style in-page windows ---------- */
+#tk-overlay-host{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;font-family:var(--sans)}
+.tk-window{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 90px);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.28);}
+.tk-titlebar{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 14px;background:var(--surface2);border-bottom:1px solid var(--line);touch-action:none;cursor:move;user-select:none}
+.tk-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-controls{display:flex;gap:4px;flex:none}
+.tk-controls button{width:30px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:17px;line-height:1}
+.tk-controls button:hover{background:var(--line)}.tk-controls button:last-child:hover{background:var(--err);color:white}
+.tk-window-body{padding:14px;overflow:auto;min-height:72px;max-height:calc(100dvh - 150px);position:relative;display:flex;flex-direction:column;gap:8px}
+.tk-widget{font:13px/1.45 var(--sans);color:var(--ink);max-width:100%}
+.tk-widget.tk-frame{gap:8px;min-width:0}.tk-widget.tk-labelframe{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}.tk-widget.tk-labelframe::before{content:attr(data-label);display:block;font-weight:600;margin-bottom:6px}
+.tk-widget.tk-label{white-space:pre-wrap}.tk-widget.tk-button{align-self:flex-start;padding:7px 13px;border:1px solid var(--line);border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.tk-widget.tk-entry,.tk-widget.tk-text,.tk-widget.tk-combo,.tk-widget.tk-list{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.tk-widget.tk-text{min-height:90px;resize:vertical}.tk-widget.tk-check,.tk-widget.tk-radio{display:flex;align-items:center;gap:8px}.tk-widget.tk-sep{border:0;border-top:1px solid var(--line);width:100%}.tk-widget.tk-progress{width:100%;accent-color:var(--ok)}
+.tk-minimized{display:none}.tk-maximized{left:8px!important;top:8px!important;transform:none!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-height:none!important}.tk-maximized .tk-window-body{max-height:none;flex:1}
+.tk-toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(90vw,520px);padding:9px 14px;border-radius:9px;background:var(--inv-bg);color:var(--inv-ink);font-size:12px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+
 </style>
 </head>
 <body>
@@ -366,6 +384,7 @@ body{font-size:clamp(13px,.25vw + 12px,15px);padding-left:env(safe-area-inset-le
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="java-engine.js"></script>
+<script src="tk-overlay.js"></script>
 <script>
 (() => {
 'use strict';
@@ -795,10 +814,19 @@ function pyWorkerMain(){
       try{
         importScripts(m.base + 'pyodide.js');
         py = await loadPyodide({ indexURL: m.base });
+        const shimResponse = await fetch(m.shimURL);
+        if (!shimResponse.ok) throw new Error('Could not load tkinter-shim.py (' + shimResponse.status + ')');
+        const shimSource = await shimResponse.text();
+        py.FS.writeFile('/tkinter-shim.py', shimSource);
+        await py.runPythonAsync("exec(open('/tkinter-shim.py', encoding='utf-8').read())");
         self.postMessage({ type:'ready' });
       }catch(err){
         self.postMessage({ type:'fatal', msg:String(err && err.message || err) });
       }
+      return;
+    }
+    if (m.type === 'tk-dispatch'){
+      try { py.globals.get('tkinter').get('_dispatch')(JSON.stringify(m.payload)); } catch(err) { self.postMessage({type:'out',text:'Tkinter event error: '+String(err)+'\n',cls:'e'}); }
       return;
     }
     if (m.type === 'run'){
@@ -823,8 +851,11 @@ function pyWorkerMain(){
       let ok = true;
       try{
         await py.loadPackagesFromImports(m.code);
+        py.runPython('import tkinter; tkinter._reset()');
+        const tk = py.globals.get('tkinter');
+        const prepared = tk.get('_prep')(m.code);
         const g = py.toPy({ __name__:'__main__' });
-        try{ await py.runPythonAsync(m.code, { globals:g }); } finally { g.destroy(); }
+        try{ await py.runPythonAsync(prepared, { globals:g }); } finally { g.destroy(); }
       }catch(err){
         if (!need){
           ok = false;
@@ -854,6 +885,7 @@ const pyEngine = {
       const m = ev.data;
       if (m.type === 'ready'){ this.isReady = true; if (lang === 'python') setEngine('ready', this.label + ' · ready'); this._res(); }
       else if (m.type === 'out'){ this._emit && this._emit(m.text, m.cls); }
+      else if (m.type === 'tk'){ window.runLocalTkOverlay && window.runLocalTkOverlay.apply(m, payload => w.postMessage({type:'tk-dispatch', payload})); }
       else if (m.type === 'done'){ const f = this._done; this._done = null; f && f({ ok:m.ok, needInput:m.needInput }); }
       else if (m.type === 'fatal'){
         if (lang === 'python') setEngine('off', 'Python failed to load');
@@ -862,7 +894,7 @@ const pyEngine = {
       }
     };
     w.onerror = () => { if (lang === 'python') setEngine('off', 'Python failed to load'); };
-    w.postMessage({ type:'init', base:PYODIDE_BASE });
+    w.postMessage({ type:'init', base:PYODIDE_BASE, shimURL:new URL('tkinter-shim.py', document.baseURI).href });
     return this.readyP;
   },
   async run(code, inputs, skip, eof, emit){
